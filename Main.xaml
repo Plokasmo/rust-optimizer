@@ -1,0 +1,260 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+ WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+ Width="1060" Height="854" MinWidth="910" MinHeight="570" FontFamily="Segoe UI" FontSize="14" Foreground="#F6F4F1" Background="#111215"
+ TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+ <shell:WindowChrome.WindowChrome>
+  <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+ </shell:WindowChrome.WindowChrome>
+ <Window.Resources>
+  <SolidColorBrush x:Key="Soft" Color="#BEBEC2"/>
+  <SolidColorBrush x:Key="Red" Color="#FF624B"/>
+  <Style x:Key="WipeFilter" TargetType="ComboBox">
+   <Setter Property="Foreground" Value="#F6F4F1"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="MinWidth" Value="148"/>
+   <Setter Property="ItemContainerStyle">
+    <Setter.Value>
+     <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="#F6F4F1"/>
+      <Setter Property="Template">
+       <Setter.Value>
+        <ControlTemplate TargetType="ComboBoxItem">
+         <Border Name="Row" Background="#222429" Padding="12,9"><ContentPresenter/></Border>
+         <ControlTemplate.Triggers>
+          <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="#383A41"/></Trigger>
+          <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="#FF846D"/></Trigger>
+         </ControlTemplate.Triggers>
+        </ControlTemplate>
+       </Setter.Value>
+      </Setter>
+     </Style>
+    </Setter.Value>
+   </Setter>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ComboBox">
+      <Grid>
+       <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand" Foreground="{TemplateBinding Foreground}"
+         Content="{TemplateBinding SelectionBoxItem}" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+        <ToggleButton.Template>
+         <ControlTemplate TargetType="ToggleButton">
+          <Border Name="Box" CornerRadius="2" Background="#27292E" BorderBrush="#484A50" BorderThickness="1" Padding="11,7">
+           <DockPanel>
+            <Path DockPanel.Dock="Right" Data="M0,0 L4,4 L8,0" Stroke="#FF846D" StrokeThickness="1.6" VerticalAlignment="Center" Margin="9,0,0,0"/>
+            <ContentPresenter VerticalAlignment="Center"/>
+           </DockPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#34363D"/></Trigger>
+           <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#FF624B"/></Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </ToggleButton.Template>
+       </ToggleButton>
+       <Popup Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
+        <Border Background="#222429" BorderBrush="#484A50" BorderThickness="1" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+         <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+        </Border>
+       </Popup>
+      </Grid>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <LinearGradientBrush x:Key="Panel" StartPoint="0,0" EndPoint="1,1">
+   <GradientStop Color="#252528" Offset="0"/><GradientStop Color="#1D1D20" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Active" StartPoint="0,0" EndPoint="1,1">
+   <GradientStop Color="#4A2924" Offset="0"/><GradientStop Color="#32201F" Offset="1"/>
+  </LinearGradientBrush>
+  <Style TargetType="ToolTip">
+   <Setter Property="Background" Value="#2C2C31"/><Setter Property="Foreground" Value="White"/>
+   <Setter Property="BorderBrush" Value="#595960"/><Setter Property="Padding" Value="10"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#2C2E33"/><Setter Property="Foreground" Value="#F4F4F4"/>
+   <Setter Property="BorderBrush" Value="#42444B"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Padding" Value="15,8"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+     <Border Background="{TemplateBinding Background}" CornerRadius="2" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" SnapsToDevicePixels="True">
+      <Grid>
+       <Border Name="shine" CornerRadius="1" BorderBrush="White"/>
+       <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" Margin="{TemplateBinding Padding}"/>
+      </Grid>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="shine" Property="Background" Value="#16FFFFFF"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="shine" Property="Background" Value="#33000000"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="shine" Property="BorderThickness" Value="2"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".62"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="Flat" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="Padding" Value="9,6"/><Setter Property="Foreground" Value="{StaticResource Soft}"/>
+  </Style>
+  <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Padding" Value="5,8"/><Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="#BC351F"/><Setter Property="BorderBrush" Value="#ED5941"/>
+   <Setter Property="Padding" Value="26,11"/>
+  </Style>
+  <Style TargetType="TextBox">
+   <Setter Property="Background" Value="#151619"/><Setter Property="BorderBrush" Value="#43444A"/>
+   <Setter Property="Foreground" Value="#F7F6F3"/><Setter Property="CaretBrush" Value="White"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Padding" Value="10,6"/>
+   <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+    <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Background="{TemplateBinding Background}" CornerRadius="2">
+     <ScrollViewer x:Name="PART_ContentHost"/>
+    </Border>
+    <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Red}"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Card" TargetType="Border">
+   <Setter Property="Background" Value="{StaticResource Panel}"/>
+   <Setter Property="Padding" Value="20,16"/>
+  </Style>
+  <Style x:Key="Heading" TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/><Setter Property="FontSize" Value="23"/><Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style x:Key="Hint" TargetType="TextBlock">
+   <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{StaticResource Soft}"/><Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="Kicker" TargetType="TextBlock">
+   <Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="#B4B5BC"/>
+  </Style>
+  <Style x:Key="Rule" TargetType="Border"><Setter Property="Height" Value="1"/><Setter Property="Background" Value="#393A40"/><Setter Property="Margin" Value="0,15"/></Style>
+ </Window.Resources>
+ <Border BorderBrush="#414247" BorderThickness="1">
+ <Grid>
+  <Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+   <GradientStop Color="#1B1B1D" Offset="0"/><GradientStop Color="#101114" Offset=".72"/>
+  </LinearGradientBrush></Grid.Background>
+  <Grid.RowDefinitions><RowDefinition Height="119"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="70"/></Grid.RowDefinitions>
+  <Grid x:Name="Header" ClipToBounds="True" Background="#17181B">
+   <Image x:Name="Scene" Stretch="Fill"/>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="30,9,0,0" VerticalAlignment="Center">
+    <Viewbox Width="60" Height="60" Margin="0,0,17,0">
+     <Canvas Width="64" Height="64">
+      <Path Fill="#EE4931" Data="M0,0 H64 V64 H0 Z"/>
+      <Path Fill="#161517" Data="M16,12 L46,12 L53,20 L50,32 L40,37 L49,52 L36,52 L26,33 L40,27 L41,22 L24,22 L18,52 L7,52 Z"/>
+      <Path Fill="#161517" Data="M54,0 H58 L55,7 H51 Z M47,0 H51 L48,7 H44 Z"/>
+     </Canvas>
+    </Viewbox>
+    <StackPanel VerticalAlignment="Center">
+     <TextBlock Text="RUST OPTIMIZER" FontFamily="Impact" FontSize="38"/>
+     <Button x:Name="Browse" AutomationProperties.Name="Choose Rust settings file" Style="{StaticResource Flat}" HorizontalAlignment="Left" Padding="0,2" ToolTip="Select Rust's cfg\client.cfg">
+      <StackPanel Orientation="Horizontal">
+       <Path Data="M1,3 H7 L9,5 H17 V15 H1 Z M1,7 H17" Stroke="#B8B8BF" StrokeThickness="1.5" VerticalAlignment="Center"/>
+       <TextBlock x:Name="ConfigLabel" Margin="8,0,0,0" FontSize="13"/>
+      </StackPanel>
+     </Button>
+    </StackPanel>
+   </StackPanel>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,9,9,0">
+    <Border Background="#CA161619" CornerRadius="4" Padding="11,5" Margin="0,0,9,0" VerticalAlignment="Center">
+     <StackPanel Orientation="Horizontal"><Ellipse Name="StateDot" Width="7" Height="7" Margin="0,1,7,0"/><TextBlock Name="GameStatus" FontWeight="SemiBold" FontSize="12"/></StackPanel>
+    </Border>
+    <Button Name="Minimize" AutomationProperties.Name="Minimize" Style="{StaticResource Flat}" Width="38" Height="32" ToolTip="Minimize"><Path Data="M0,5 H12" Stroke="White" StrokeThickness="1.4"/></Button>
+    <Button Name="Maximize" AutomationProperties.Name="Maximize or restore" Style="{StaticResource Flat}" Width="38" Height="32" ToolTip="Maximize or restore"><Path Data="M0,0 H11 V10 H0 Z" Stroke="White" StrokeThickness="1.3"/></Button>
+    <Button Name="CloseApp" AutomationProperties.Name="Close" Style="{StaticResource Flat}" Width="38" Height="32" ToolTip="Close"><Path Data="M0,0 L11,11 M11,0 L0,11" Stroke="White" StrokeThickness="1.6"/></Button>
+   </StackPanel>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,23,14" Background="#EA15161A">
+    <Button Name="Guide" Content="Quick start" Foreground="#FFD5C8" Style="{StaticResource Flat}" FontSize="13" Padding="12,7" ToolTip="How to choose, save and undo settings  (F1)"/>
+    <Button Name="Logs" Content="Open logs" Foreground="White" Style="{StaticResource Flat}" FontSize="13" Padding="12,7" ToolTip="Open the activity and crash logs on this PC  (Ctrl+L)"/>
+    <Button Name="Updates" Content="Updates" Foreground="White" Style="{StaticResource Flat}" FontSize="13" Padding="12,7" ToolTip="Check for updates on GitHub" AutomationProperties.LiveSetting="Polite"/>
+   </StackPanel>
+   <Border VerticalAlignment="Bottom" Background="#494044" Height="1"/>
+  </Grid>
+  <DockPanel Grid.Row="1">
+   <Border DockPanel.Dock="Top" Background="#17171A" BorderBrush="#39393B" BorderThickness="0,0,0,1" Padding="29,0" Height="48">
+    <DockPanel LastChildFill="False">
+     <StackPanel Name="MenuBar" Orientation="Horizontal"/>
+     <TextBlock Name="PlanSummary" DockPanel.Dock="Right" FontFamily="Consolas" FontSize="14" VerticalAlignment="Center" Foreground="{StaticResource Soft}"/>
+    </DockPanel>
+   </Border>
+   <ScrollViewer Name="Viewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <Grid Margin="29,17,29,17">
+   <StackPanel x:Name="Editor">
+    <Grid Margin="0,5,0,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="0.74*"/><ColumnDefinition Width="34"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <StackPanel>
+      <TextBlock Text="Graphics profile" Style="{StaticResource Heading}"/>
+      <UniformGrid Name="Tabs" Columns="1" Margin="0,13,0,14"/>
+      <DockPanel>
+       <Button Name="Use" DockPanel.Dock="Right" Content="Select" Style="{StaticResource Small}" Padding="13,5"/>
+       <TextBlock x:Name="Rec" FontSize="16" FontWeight="SemiBold" Foreground="#F6D2C7" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock Name="Reason" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+     </StackPanel>
+     <Border Grid.Column="2" Style="{StaticResource Card}" Padding="23,19,23,17">
+      <StackPanel>
+       <DockPanel>
+        <Button DockPanel.Dock="Right" Name="CopyFlags" Style="{StaticResource Flat}" Padding="4,4" FontSize="13" Content="Copy size for Steam" ToolTip="Copy only the screen size and fullscreen settings"/>
+        <TextBlock Style="{StaticResource Heading}" Text="Resolution"/>
+       </DockPanel>
+       <UniformGrid Rows="1" Height="40" Margin="-4,12,-4,9">
+        <Button Name="Native" Style="{StaticResource Small}" Margin="4,0" Content="16:9  Native"/>
+        <Button Name="Stretch" Style="{StaticResource Small}" Margin="4,0" Content="4:3  Stretched"/>
+        <Button Name="Custom" Style="{StaticResource Small}" Margin="4,0" Content="Custom"/>
+       </UniformGrid>
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBox Name="WidthPx" FontFamily="Bahnschrift, Segoe UI" FontSize="23" MaxLength="5" ToolTip="Width in pixels" AutomationProperties.Name="Width"/>
+        <TextBlock Grid.Column="1" Text="×" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Soft}"/>
+        <TextBox Grid.Column="2" Name="HeightPx" FontFamily="Bahnschrift, Segoe UI" FontSize="23" MaxLength="5" ToolTip="Height in pixels" AutomationProperties.Name="Height"/>
+        <Button Grid.Column="3" Name="Modes" Style="{StaticResource Small}" Margin="10,0,0,0" Padding="13,5" Content="Sizes  ▾"/>
+       </Grid>
+       <TextBlock Name="ModeInfo" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+       <TextBlock Name="ScaleInfo" Style="{StaticResource Hint}" MinHeight="36" Margin="0,3,0,0"/>
+       <Border Style="{StaticResource Rule}"/>
+       <TextBlock Style="{StaticResource Heading}" Text="Upscaling  /  DLSS"/>
+       <UniformGrid Rows="1" Height="40" Margin="-4,11,-4,10">
+        <Button Name="Auto" Margin="4,0" Style="{StaticResource Small}" Content="Auto · Quality" ToolTip="Choose DLSS Max Quality on supported RTX setups. Otherwise use native rendering."/>
+        <Button Name="Off" Margin="4,0" Style="{StaticResource Small}" Content="Off"/>
+        <Button Name="Keep" Margin="4,0" Style="{StaticResource Small}" Content="Keep current" ToolTip="Keep DLSS and DLAA settings. Render scale stays at 100%."/>
+       </UniformGrid>
+       <TextBlock Name="DlssInfo" Style="{StaticResource Hint}"/>
+       <TextBlock Name="FsrInfo" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+      </StackPanel>
+     </Border>
+    </Grid>
+    <Border BorderBrush="#414145" BorderThickness="0,1,0,0" Margin="0,21,0,0" Padding="0,16,0,0">
+     <DockPanel>
+      <Button DockPanel.Dock="Right" Name="Scan" Style="{StaticResource Small}" Padding="13,8" Content="Scan again" VerticalAlignment="Top" ToolTip="Refresh hardware and display information"/>
+      <UniformGrid Name="HardwareRows" Rows="1"/>
+     </DockPanel>
+    </Border>
+   </StackPanel>
+   <StackPanel Name="CommandPage" Visibility="Collapsed"/>
+   <StackPanel Name="HealthPage" Visibility="Collapsed"/>
+   <StackPanel Name="BenchPage" Visibility="Collapsed"/>
+   <StackPanel Name="PcPage" Visibility="Collapsed"/>
+   <StackPanel Name="WipePage" Visibility="Collapsed"/>
+   </Grid>
+   </ScrollViewer>
+  </DockPanel>
+  <Border Name="Notice" Grid.Row="2" Padding="29,10" Background="#29241F" AutomationProperties.LiveSetting="Polite">
+   <DockPanel><TextBlock Name="NoteLead" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,10,0" VerticalAlignment="Center"/>
+    <TextBlock Name="Note" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+  </Border>
+  <Border Grid.Row="3" Background="#191A1E" BorderBrush="#323338" BorderThickness="0,1,0,0" Padding="24,0,29,0">
+   <DockPanel VerticalAlignment="Center" LastChildFill="False">
+    <Button Name="Restore" Style="{StaticResource Flat}" Content="Backups" Padding="9,11"/>
+    <Button Name="Review" Content="Review settings" Padding="16,11" Margin="10,0,0,0"/>
+    <Button Name="Boost" DockPanel.Dock="Right" Padding="20,11" Style="{StaticResource Primary}" Content="Optimize &amp; play" Margin="10,0,0,0" ToolTip="Back up and apply the profile and auto commands, then launch through Steam."/>
+    <Button Name="Apply" DockPanel.Dock="Right" Padding="16,11" Margin="10,0,0,0"/>
+    <Button Name="Launch" DockPanel.Dock="Right" Padding="14,11" Content="Launch only" ToolTip="Launch using your saved game settings and the selected resolution."/>
+   </DockPanel>
+  </Border>
+ </Grid>
+ </Border>
+</Window>

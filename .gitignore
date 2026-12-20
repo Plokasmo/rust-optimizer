@@ -1,0 +1,17 @@
+/obj/
+/dist/
+*.exe
+*.msi
+*.png
+*.ico
+*.zip
+*.log
+*.pdb
+*.wixpdb
+*.cfg
+*.vdf
+*.undo
+*.pfx
+*.key
+.vs/
+.env
