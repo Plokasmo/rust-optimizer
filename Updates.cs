@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -117,17 +118,33 @@ internal sealed class UpdatePackage {
                 output.Position=0;
                 Verify(output);
             }
-            var service=(IAttachmentExecute)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("4125DD96-E03A-4103-8F70-E0597D803B9C")));
-            try {
-                service.SetLocalPath(file);
-                service.SetSource(url);
-                service.Save();
-            } finally {Marshal.FinalReleaseComObject(service);}
+            SaveAttachment(file,url);
             return file;
         } catch {
             try {File.Delete(file);Directory.Delete(folder);} catch {}
             throw;
         }
+    }
+    internal static void SaveAttachment(string file,string source) {
+        // Attachment Services is apartment-threaded. Task.Run downloads on an MTA
+        // thread, so create, use and release the shell object on the same STA.
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo failure=null;
+        var worker=new Thread(()=>{
+            try {SaveOnSta(file,source);}
+            catch(Exception ex) {failure=System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex);}
+        }){IsBackground=true};
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        worker.Join();
+        if(failure!=null) failure.Throw();
+    }
+    static void SaveOnSta(string file,string source) {
+        var service=(IAttachmentExecute)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("4125DD96-E03A-4103-8F70-E0597D803B9C")));
+        try {
+            service.SetLocalPath(file);
+            service.SetSource(source);
+            service.Save();
+        } finally {Marshal.FinalReleaseComObject(service);}
     }
 }
 

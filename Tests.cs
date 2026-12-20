@@ -857,6 +857,12 @@ internal static class Tests {
               !UpdatePackage.AssetRedirect(new Uri("https://release-assets.githubusercontent.com.example.org/download")) &&
               !UpdatePackage.AssetRedirect(new Uri("https://foo@objects.githubusercontent.com/")),"installer restricts redirects to GitHub asset hosts over HTTPS");
         using(var file=File.OpenRead(@"obj\Ethernet.ps1")) Check(Integrity.Hash(file)==Release.HelperHash,"Ethernet helper matches compiled integrity pin");
+        var sample=Path.Combine(root,"attachment-test.txt");
+        try {
+            File.WriteAllText(sample,"Test attachment");
+            Task.Run(()=>UpdatePackage.SaveAttachment(sample,UpdatePackage.Project+"/releases/download/v3.5.0/SHA256SUMS.txt")).GetAwaiter().GetResult();
+            Check(File.ReadAllText(sample)=="Test attachment","Windows Attachment Services accepts downloads from the updater's background task");
+        } finally {File.Delete(sample);}
         var folder=Path.Combine(root,"logs");
         Directory.CreateDirectory(folder);
         string old=Path.Combine(folder,"activity-2020-01-01.log");
