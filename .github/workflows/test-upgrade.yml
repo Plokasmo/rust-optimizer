@@ -1,0 +1,69 @@
+name: Test Windows upgrade
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - name: Install the first release and upgrade to the latest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $project = 'Plokasmo/rust-optimizer'
+          $api = "https://api.github.com/repos/$project/releases"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $original = Invoke-RestMethod "$api/tags/v3.5.0" -Headers $headers
+          $latest = Invoke-RestMethod "$api/latest" -Headers $headers
+          if ($latest.draft -or $latest.prerelease -or $latest.tag_name -notmatch '^v\d+\.\d+\.\d+$' -or
+              [version]$latest.tag_name.Substring(1) -le [version]'3.5.0') { throw 'Expected a newer stable release' }
+
+          function Get-VerifiedAsset($release, $name) {
+            $asset = @($release.assets | Where-Object name -CEQ $name)
+            $url = "https://github.com/$project/releases/download/$($release.tag_name)/$name"
+            if ($asset.Count -ne 1 -or $asset[0].browser_download_url -cne $url) { throw "Missing $name" }
+            $folder = Join-Path $env:RUNNER_TEMP $release.tag_name
+            New-Item -ItemType Directory -Force -Path $folder | Out-Null
+            $path = Join-Path $folder $name
+            Invoke-WebRequest -Uri $url -OutFile $path
+            if ($asset[0].digest -ne ('sha256:' + (Get-FileHash $path).Hash)) { throw "Checksum mismatch for $name" }
+            return $path
+          }
+
+          $program = Join-Path $env:LOCALAPPDATA 'Rust Optimizer\Rust Optimizer.exe'
+          $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'RUST OPTIMIZER.lnk'
+          $data = Join-Path $env:LOCALAPPDATA 'RustOptimizerV2'
+          $preferences = Join-Path $data 'preferences.txt'
+          foreach ($release in $original, $latest) {
+            $installer = Get-VerifiedAsset $release 'RustOptimizer.msi'
+            $version = $release.tag_name.Substring(1)
+            $log = Join-Path $env:RUNNER_TEMP "install-$version.log"
+            $process = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @('/i', ('"'+$installer+'"'), '/qn', '/norestart', '/L*v', ('"'+$log+'"')) -WindowStyle Hidden -Wait -PassThru
+            if ($process.ExitCode -ne 0) {
+              Select-String -Path $log -Pattern 'Return value 3|Error [0-9]{4}' -Context 3,0
+              throw "MSI $version failed with exit code $($process.ExitCode)"
+            }
+            if ((Get-Item $program).VersionInfo.FileVersion -ne "$version.0" -or !(Test-Path $link)) { throw "Invalid installation of $version" }
+            $installed = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -EQ 'RUST OPTIMIZER')
+            if ($installed.Count -ne 1 -or $installed[0].DisplayVersion -ne $version) { throw 'Expected one registered copy of the correct version' }
+            Write-Host "PASS $version installed with one registration and Start menu shortcut"
+            if ($version -eq '3.5.0') {
+              New-Item -ItemType Directory -Path $data -Force | Out-Null
+              Set-Content -LiteralPath $preferences -Value 'test preference' -NoNewline
+            }
+          }
+          if ((Get-Content $preferences -Raw) -ne 'test preference') { throw 'User preferences were modified' }
+          $zip = Get-VerifiedAsset $latest 'RustOptimizer.zip'
+          $portable = Join-Path $env:RUNNER_TEMP 'portable'
+          Expand-Archive -LiteralPath $zip -DestinationPath $portable
+          foreach ($name in 'Rust Optimizer.exe','Ethernet.ps1','README.md') {
+            $source = Join-Path $portable $name
+            $installed = Join-Path (Split-Path $program) $name
+            if ((Get-FileHash $source).Hash -ne (Get-FileHash $installed).Hash) { throw "Installed $name differs from portable release" }
+          }
+          Write-Host 'PASS upgrade retained user preferences and installed all expected files'
