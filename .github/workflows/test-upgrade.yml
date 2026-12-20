@@ -49,8 +49,15 @@ jobs:
               throw "MSI $version failed with exit code $($process.ExitCode)"
             }
             if ((Get-Item $program).VersionInfo.FileVersion -ne "$version.0" -or !(Test-Path $link)) { throw "Invalid installation of $version" }
-            $installed = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -EQ 'RUST OPTIMIZER')
-            if ($installed.Count -ne 1 -or $installed[0].DisplayVersion -ne $version) { throw 'Expected one registered copy of the correct version' }
+            $msi = New-Object -ComObject WindowsInstaller.Installer
+            $products = $msi.GetType().InvokeMember('RelatedProducts','GetProperty',$null,$msi,@('{BDDB1984-2892-4E66-9FAC-9E9B2D474AE1}'))
+            $count = $products.GetType().InvokeMember('Count','GetProperty',$null,$products,$null)
+            if ($count -ne 1) { throw "Expected one registered MSI product, found $count" }
+            $id = $products.GetType().InvokeMember('Item','GetProperty',$null,$products,@(0))
+            $registered = $msi.GetType().InvokeMember('ProductInfo','GetProperty',$null,$msi,@($id,'VersionString'))
+            if ($registered -ne $version) { throw "Expected $version, found $registered" }
+            $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+            if ($shortcut.TargetPath -ne $program) { throw 'Start menu shortcut targets a different program' }
             Write-Host "PASS $version installed with one registration and Start menu shortcut"
             if ($version -eq '3.5.0') {
               New-Item -ItemType Directory -Path $data -Force | Out-Null
