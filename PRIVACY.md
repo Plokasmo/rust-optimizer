@@ -7,7 +7,7 @@ RUST OPTIMIZER runs on your PC. It does not require an optimizer account, send a
 | When | Destination and data |
 | --- | --- |
 | Every startup and manual update check | GitHub receives a request for the latest public release of Plokasmo/rust-optimizer. The request identifies the app and version. GitHub serves an installer only if you choose to download it. |
-| Opening Wipe day | [Wipe Board](https://wipeboard.net/api) receives a request for the public server directory with the app version. It refreshes while the page is active. Search text, filters, favorites and recent servers are matched locally. |
+| Opening Wipe day | [Wipe Board](https://wipeboard.net/api) receives a request for the public server directory with the app version. An outdated or empty directory can trigger two global schedule requests sorted by time and players. It refreshes while the page is active. Search text, filters, favorites and recent servers are matched locally. |
 | Connection tests | ICMP echo packets go to your gateway or the selected host. The initial general test target is Cloudflare at 1.1.1.1. A selected game port is ignored for ping tests. |
 | Launching or joining | Steam or the running game receives your launch settings or the chosen server address. The game contacts the server, which can see your connection. |
 | Opening an external link | Your browser or Steam opens the destination shown in the app. |

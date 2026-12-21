@@ -28,6 +28,7 @@ internal sealed class Wipe {
 internal sealed class WipeBoard {
     internal const string Site="https://wipeboard.net";
     const string Feed=Site+"/api/servers";
+    const string Upcoming=Site+"/api/v1/wipes?hours=168&limit=100&sort=";
     internal static readonly Dictionary<string,string> Regions=new Dictionary<string,string>{
         {"","All regions"},{"EU","Europe"},{"NA","North America"},{"SA","South America"},
         {"AS","Asia"},{"ME","Middle East"},{"OC","Oceania"},{"AF","Africa"}
@@ -52,6 +53,38 @@ internal sealed class WipeBoard {
     }
     [DataMember] string fetchedAt {get;set;}
     [DataMember] Entry[] data {get;set;}
+    [DataContract]
+    sealed class SchedulePage {
+        [DataMember] public string as_of {get;set;}
+        [DataMember] public UpcomingServer[] wipes {get;set;}
+    }
+    [DataContract]
+    sealed class UpcomingServer {
+        [DataMember] public string name {get;set;}
+        [DataMember] public string connect {get;set;}
+        [DataMember] public string region {get;set;}
+        [DataMember] public string country {get;set;}
+        [DataMember] public int rank {get;set;}
+        [DataMember] public int players {get;set;}
+        [DataMember] public int max_players {get;set;}
+        [DataMember] public string next_wipe {get;set;}
+        [DataMember] public string next_wipe_kind {get;set;}
+        [DataMember] public string schedule_source {get;set;}
+
+        internal Entry Normalize() {
+            const string prefix="steam://connect/";
+            if(connect==null || !connect.StartsWith(prefix,StringComparison.Ordinal)) return null;
+            string endpoint=connect.Substring(prefix.Length);
+            var target=ServerTarget.ForJoin(endpoint);
+            if(target==null || endpoint!=target.Endpoint) return null;
+            string code=Regions.FirstOrDefault(pair=>pair.Value==region || pair.Key==region).Key;
+            return new Entry{Name=name,Country=country,Region=code,Players=players,Slots=max_players,Rank=rank,
+                Address=target.Address.ToString(),Port=int.Parse(endpoint.Split(':')[1],CultureInfo.InvariantCulture),
+                Source=schedule_source=="owner-declared"?"user":"detected",
+                Wipes=new[]{new Schedule{Time=next_wipe,Kind=next_wipe_kind}}};
+        }
+    }
+    internal bool Partial;
     internal DateTime Updated;
     internal readonly Dictionary<string,Wipe> Servers=new Dictionary<string,Wipe>();
 
@@ -68,7 +101,10 @@ internal sealed class WipeBoard {
     internal static WipeBoard Read(Stream stream,DateTime now) {
         var settings=new DataContractJsonSerializerSettings{MaxItemsInObjectGraph=1500000};
         var raw=(WipeBoard)new DataContractJsonSerializer(typeof(WipeBoard),settings).ReadObject(stream);
-        var board=new WipeBoard();
+        return Build(raw,now,false);
+    }
+    static WipeBoard Build(WipeBoard raw,DateTime now,bool partial) {
+        var board=new WipeBoard{Partial=partial};
         if(raw==null || raw.data==null || !Timestamp(raw.fetchedAt,out board.Updated) ||
             board.Updated<now.AddHours(-1) || board.Updated>now.AddMinutes(5))
             throw new InvalidDataException("Wipe schedule missing or out of date. Check your PC clock.");
@@ -91,12 +127,44 @@ internal sealed class WipeBoard {
                 item.Utc=stamp;
                 item.Kind=wipe.Kind=="full"?"Full":wipe.Kind=="map"?"Map":wipe.Kind=="bp"?"BP":"Wipe";
             }
-            board.Servers.Add(endpoint,item);
+            if(!partial || item.Utc>now) board.Servers.Add(endpoint,item);
         }
         return board;
     }
-    internal static WipeBoard Download() {
-        var request=(HttpWebRequest)WebRequest.Create(Feed);
+    internal static WipeBoard Download() {return Download(Request);}
+    internal static WipeBoard Download(Func<string,Stream> open) {
+        try {
+            using(var input=open(Feed)) {
+                var full=Read(input,DateTime.UtcNow);
+                if(full.Servers.Count>0) return full;
+            }
+        } catch(InvalidDataException ex) {Activity.Error("Wipe directory unavailable",ex);}
+          catch(SerializationException ex) {Activity.Error("Wipe directory format",ex);}
+        // The raw directory may lag behind the upcoming-wipes endpoint.
+        // Keep both queries global so region and search preferences stay local.
+        WipeBoard result=null;
+        foreach(string order in new[]{"time","players"}) {
+            try {
+                using(var input=open(Upcoming+order)) {
+                    var page=(SchedulePage)new DataContractJsonSerializer(typeof(SchedulePage)).ReadObject(input);
+                    if(page==null || page.wipes==null || page.wipes.Length>100) continue;
+                    var valid=Build(new WipeBoard{fetchedAt=page.as_of,
+                        data=page.wipes.Where(x=>x!=null).Select(x=>x.Normalize()).ToArray()},DateTime.UtcNow,true);
+                    if(valid.Servers.Count==0) continue;
+                    if(result==null) result=valid;
+                    else foreach(var pair in valid.Servers)
+                        if(!result.Servers.ContainsKey(pair.Key)) result.Servers.Add(pair.Key,pair.Value);
+                }
+            } catch(Exception ex) {
+                if(!(ex is IOException || ex is InvalidDataException || ex is WebException || ex is SerializationException)) throw;
+                Activity.Error("Wipe schedule "+order,ex);
+            }
+        }
+        if(result==null) throw new InvalidDataException("No recent wipe schedule available.");
+        return result;
+    }
+    static Stream Request(string url) {
+        var request=(HttpWebRequest)WebRequest.Create(url);
         request.UserAgent="RustOptimizer/"+Release.Number+" (Windows desktop Rust wipe calendar)";
         request.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
         request.AllowAutoRedirect=false;
@@ -110,8 +178,7 @@ internal sealed class WipeBoard {
                 if(data.Length+read>24*1024*1024) throw new InvalidDataException("Server directory exceeded 24 MB.");
                 data.Write(buffer,0,read);
             }
-            data.Position=0;
-            return Read(data,DateTime.UtcNow);
+            return new MemoryStream(data.GetBuffer(),0,(int)data.Length,false);
         }
     }
 }

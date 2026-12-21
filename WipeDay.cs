@@ -139,9 +139,24 @@ internal partial class Optimizer {
         else {DisplayFeedStatus();DrawWipes();WipeTick();}
     }
     void DisplayFeedStatus() {
+        if(board!=null && board.Updated<DateTime.UtcNow.AddHours(-1)) {board=null;feedFailed=true;}
+        if(selectedWipe!=null && selectedWipe.Utc!=DateTime.MinValue && joinCancel==null) {
+            Wipe latest=null;
+            if(board!=null) board.Servers.TryGetValue(selectedWipe.Target.Endpoint,out latest);
+            bool obsolete=latest==null || latest.Utc!=selectedWipe.Utc || latest.Utc<=DateTime.UtcNow;
+            bool automatic=selectedWipe.Local==joinWhen.Text;
+            selectedWipe=latest;
+            if(obsolete && automatic) {
+                joinWhen.Clear();
+                joinStatus.Text="The listed wipe changed or expired. Pick a wipe again or enter a verified time.";
+            }
+            ShowTarget();
+        }
         wipeTitle.Text=Personal?"Saved servers   /   "+wipeView:"Upcoming wipes   /   Next 7 days";
+        feedStatus.Foreground=board!=null && board.Partial || feedFailed?ColorOf("FFBF77"):Soft;
         if(fetching) feedStatus.Text="Updating wipe times and player counts…";
         else if(feedFailed || board==null) feedStatus.Text="Couldn’t load Wipe Board. "+(board==null?"Saved servers and manual entry are still available.":"Showing the last list from "+board.Updated.ToLocalTime().ToString("g")+".");
+        else if(board.Partial) feedStatus.Text="Partial schedule  ·  Up to 100 soonest and 100 busiest servers. Times are local. Verify times and player counts with the server.";
         else {
             var order=wipeView==ByRank?"Wipe Board rank  ·  Includes 7-day activity and uptime":
                 wipeView==ByPop?"Most players online first":wipeView==Recent?"Rust history  ·  Most recently played first":
@@ -173,7 +188,9 @@ internal partial class Optimizer {
         var now=DateTime.UtcNow;
         reloadWipes.IsEnabled=!fetching && (now-lastFetch).TotalSeconds>=60;
         if(!fetching && (now-lastFetch).TotalMinutes>=10 && joinCancel==null) RefreshWipes();
-        if(now>=nextWipe) DrawWipes();
+        if(now>=nextWipe || board!=null && board.Updated<now.AddHours(-1) ||
+            joinCancel==null && selectedWipe!=null && selectedWipe.Utc!=DateTime.MinValue &&
+            selectedWipe.Utc<=now && selectedWipe.Local==joinWhen.Text) {DisplayFeedStatus();DrawWipes();}
         foreach(var item in countdowns) item.Value.Text=Countdown(item.Key.Utc-now);
         if(pendingJoin!=null && !joinSending) joinStatus.Text="Armed  ·  "+Countdown(pendingJoin.Due-now)+"\n"+
             (pendingJoin.InGame?"Keep Rust’s main menu focused and F1 closed.":"Keep Rust closed. Steam will launch at the selected time.");
@@ -224,7 +241,8 @@ internal partial class Optimizer {
             if(upcoming) countdowns[item]=clock;
             var lines=new StackPanel();lines.Children.Add(Pair(title,clock,3));
             LinkScore score;
-            var count=(wipeView==ByRank && item.Rank>0?"#"+item.Rank+"   ":"")+(item.Players>=0?item.Players+" / "+item.Slots:"")+
+            var count=(wipeView==ByRank && item.Rank>0?"#"+item.Rank+"   ":"")+(item.Players>=0?(board!=null && board.Partial?"~":"")+item.Players+
+                (item.Slots>=item.Players && item.Slots>0?" / "+item.Slots:" players"):"")+
                 (checks.TryGetValue(item.Target.Endpoint,out score)?"   "+score.Average.ToString("0")+" ms":"");
             var when=upcoming?item.Utc.ToLocalTime().ToString("ddd dd MMM  HH:mm")+"   ·   "+item.Country+"   ·   "+item.Kind+"   ·   "+item.Source:
                 item.Target.Endpoint+(item.Country==null?"":"   ·   "+item.Country);
@@ -261,7 +279,8 @@ internal partial class Optimizer {
         bool fromFeed=selectedWipe!=null && selectedWipe.Utc>DateTime.UtcNow && selectedWipe.Local==joinWhen.Text;
         joinName.Text=selectedWipe!=null?selectedWipe.Name:target!=null?"Custom server":"Choose a server";
         joinName.ToolTip=joinName.Text;
-        joinHint.Text=fromFeed?selectedWipe.Source+" "+selectedWipe.Kind.ToLowerInvariant()+" wipe  ·  "+selectedWipe.Country+"  ·  "+selectedWipe.Players+" online":
+        joinHint.Text=fromFeed?selectedWipe.Source+" "+selectedWipe.Kind.ToLowerInvariant()+" wipe  ·  "+selectedWipe.Country+"  ·  "+
+            (board!=null && board.Partial?"~"+selectedWipe.Players+" reported":selectedWipe.Players+" online"):
             selectedWipe!=null?"Enter a local time to schedule, or join now.":"Select a wipe or enter an IP:port and local time.";
         measure.IsEnabled=!measuring && target!=null;
         bestTested.IsEnabled=!measuring && checks.Count>0;
@@ -324,6 +343,7 @@ internal partial class Optimizer {
                 "Keep Rust closed. Steam will launch Rust and request this server once. Updates, loading and a Steam confirmation may delay entry. For a faster start, open Rust first and arm from its main menu.";
             string detail=target.Endpoint+"   ·   "+(scheduled?due.ToLocalTime().ToString("F"):"Now")+
                 (scheduled && fromFeed?"\n"+selectedWipe.Source+" wipe time from Wipe Board. Confirm any delays with the operator.":"")+
+                (scheduled && fromFeed && board!=null && board.Partial?"\nPartial schedule. Verify the wipe time with the server before arming.":"")+
                 "\n\n"+route+"\n\nKeep this app open and your PC awake. One request only. A server may open late or put you in its queue.";
             if(!confirmChange(scheduled?"Arm automatic join?":"Join this server?",detail)) return;
             if(scheduled && DateTime.UtcNow>=due) throw new IOException("The scheduled time passed. Use Join now.");

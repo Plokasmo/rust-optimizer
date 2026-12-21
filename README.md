@@ -60,7 +60,9 @@ The timer makes one request. It cannot reserve a place, skip the queue, detect w
 
 The three public views show up to 100 matching servers with wipes in the next seven days. The two personal views use Rust’s local favorites.cfg file, including addresses outside those lists. They match by IPv4 address and game port. Choose **All regions** to see saved servers with unknown locations. A server with no listed wipe can still be joined immediately or scheduled manually.
 
-Calendar data comes from [Wipe Board](https://wipeboard.net/api) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app downloads one compressed directory and filters it locally. Times use your PC’s time zone. The active calendar refreshes about every ten minutes while open and idle, with a one-minute cooldown for manual refresh. Region choices, search text, favorites, history and ping results stay local.
+Calendar data comes from [Wipe Board](https://wipeboard.net/api) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Times use your PC’s time zone. The active calendar refreshes about every ten minutes while open and idle, with a one-minute cooldown for manual refresh. Region choices, search text, favorites, history and ping results stay local.
+
+If the directory is outdated or incomplete, **Partial schedule** combines up to 100 upcoming wipes and 100 busy servers from Wipe Board's seven-day schedule. It can miss servers in your region. Player counts marked with ~ may be out of date. Confirm times with the server operator before arming. When a refresh removes or changes an upcoming wipe, the app clears its suggested time. Manual times and already confirmed countdowns stay as entered.
 
 ## One-click setup
 

@@ -214,8 +214,9 @@ internal partial class Optimizer {
         return new ProfileFile {
             Id=custom==null?null:custom.Id, Name=custom==null?"My "+Profiles.Names[profile]:custom.Name,
             Notes=custom==null?"":custom.Notes,Base=Profiles.Names[profile],Graphics=custom==null?new string[0]:custom.Graphics.ToArray(),
-            DisplayMode=aspect,Width=aspect==2?customW:1440,Height=aspect==2?customH:1080,Upscaling=upscale,
-            FpsMode=CurrentCap,Limit=tuning.CustomCap,Commands=tuning.Items.Where(t=>t.Enabled).Select(t=>t.Key).ToArray(),Motion=motion.Encode()
+            DisplayMode=aspect,Width=aspect==2?Width:1440,Height=aspect==2?Height:1080,Upscaling=upscale,
+            FpsMode=CurrentCap,Limit=CurrentCap==3?Limit(inputCap.Text,240,0):tuning.CustomCap,
+            Commands=tuning.Items.Where(t=>t.Enabled).Select(t=>t.Key).ToArray(),Motion=motion.Encode()
         };
     }
     void UseCustom(ProfileFile item) {

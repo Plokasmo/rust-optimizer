@@ -19,7 +19,7 @@ internal partial class Optimizer {
         readonly StackPanel saved=new StackPanel();
         readonly StackPanel[] pages={new StackPanel(),new StackPanel(),new StackPanel()};
         readonly Button[] tabs=new Button[3];
-        readonly ScrollViewer scroll;
+        internal readonly ScrollViewer scroll;
         internal readonly TextBox name,notes;
         readonly TextBox search,filter,width,height,limit;
         internal readonly ComboBox basis,displayMode,scaling,cap;
@@ -277,6 +277,10 @@ internal partial class Optimizer {
             loading=dirty=false;
             remove.IsEnabled=id!=null;save.IsEnabled=true;use.Content=id==null?"Save & select":"Select profile";
             DrawLibrary();Describe();Show(0);Notice(message);
+            if(item.DisplayMode==2 && (item.Width<640 || item.Height<480) || item.FpsMode==3 && item.Limit<30) {
+                Show(1);
+                Notice("Finish the resolution or FPS limit here before saving or exporting.",true);
+            }
         }
         internal ProfileFile Read() {
             var data=new ProfileFile{Id=id,Base=Profiles.Names[basis.SelectedIndex],Name=name.Text.Trim(),Notes=notes.Text,
@@ -288,6 +292,7 @@ internal partial class Optimizer {
                 Graphics=GraphicChoice.All.Where(f=>graphics[f.Key].SelectedIndex>0).Select(f=>{
                     int i=graphics[f.Key].SelectedIndex;return f.Key+"="+(i==1?GraphicChoice.Keep:f.Values[i-2]);
                 }).ToArray()};
+            if(data.Width<640 || data.Height<480 || data.Limit<30) Show(1);
             data.Validate();return data;
         }
         void NewDraft() {
@@ -315,7 +320,12 @@ internal partial class Optimizer {
             bool active=ui.custom!=null && ui.custom.Id==id;
             if(select || active) ui.UseCustom(item);
             if(select) {Dialog.Close();return;}
-            search.Text="";Load(item,active?"Saved. The selected profile is updated. Game settings are unchanged.":"Saved to My profiles. Choose Select profile when you want to use it.");
+            // The controls already contain this draft. Reloading it would discard the
+            // selected tab, graphics filter, scroll position and text selection.
+            if(name.Text!=item.Name) {loading=true;name.Text=item.Name;loading=false;}
+            remove.IsEnabled=true;use.Content="Select profile";
+            if(search.Text.Length>0) search.Clear();else DrawLibrary();
+            Notice(active?"Saved. The selected profile is updated. Game settings are unchanged.":"Saved to My profiles. Choose Select profile when you want to use it.");
         }
         void Delete() {
             if(id==null || MessageBox.Show(Dialog,"Delete this saved profile and discard any edits? Export a copy first if you want to keep it. Rust’s saved settings will stay unchanged.",

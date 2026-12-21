@@ -169,8 +169,39 @@ internal partial class Optimizer {
         try {using(var stream=new MemoryStream(Encoding.UTF8.GetBytes(json))) WipeBoard.Read(stream,now.AddHours(2));}
         catch(InvalidDataException){stale=true;}
         Tests.Check(stale,"reject stale wipe feed");
+        var oldJson=json.Replace(utc,now.AddDays(-3).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"));
+        string upcoming=@"{""name"":""Harbor"",""region"":""Europe"",""country"":""DE"",""connect"":""steam://connect/192.0.2.2:28015"",
+            ""players"":27,""max_players"":200,""rank"":22,""next_wipe"":""FIRST"",""next_wipe_kind"":""map"",""schedule_source"":""owner-declared""}".Replace("FIRST",first);
+        string page=@"{""as_of"":""NOW"",""wipes"":[".Replace("NOW",utc);
+        string byTime=page+string.Join(",",new[]{upcoming,upcoming.Replace("192.0.2.2","10.0.0.4"),upcoming.Replace(":28015",":28016;quit"),
+            upcoming.Replace("steam://connect/","https://"),upcoming.Replace(first,utc).Replace("192.0.2.2","192.0.2.9")})+"]}";
+        string byPlayers=page+upcoming+","+upcoming.Replace("192.0.2.2","192.0.2.3").Replace("Europe","North America").Replace(first,second)+"]}";
+        Func<string,Stream> bytes=s=>new MemoryStream(Encoding.UTF8.GetBytes(s));
+        int calls=0;
+        var full=WipeBoard.Download(url=>{calls++;return bytes(json);});
+        Tests.Check(calls==1 && !full.Partial,"a fresh directory avoids fallback API calls");
+        var partial=WipeBoard.Download(url=>bytes(url.EndsWith("servers")?oldJson:url.EndsWith("time")?byTime:byPlayers));
+        Tests.Check(partial.Partial && partial.Servers.Count==2 && partial.Servers[events[0].Target.Endpoint].Declared &&
+            partial.Servers[events[0].Target.Endpoint].Utc==events[0].Utc && partial.Servers[events[1].Target.Endpoint].Region=="NA",
+            "wipe fallback merges global schedules and rejects unsafe, duplicate or expired endpoints");
+        var onePage=WipeBoard.Download(url=>bytes(url.EndsWith("servers")?oldJson:url.EndsWith("time")?byTime:"{}"));
+        Tests.Check(onePage.Servers.Count==1,"wipe fallback still works with a single good response");
+        bool none=false;
+        try {WipeBoard.Download(url=>bytes(url.EndsWith("servers")?oldJson:byTime.Replace(utc,now.AddDays(-3).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))));}
+        catch(InvalidDataException) {none=true;}
+        Tests.Check(none,"wipe fallback rejects outdated response timestamps");
         lastFetch=DateTime.UtcNow;
         Navigate(5);SelectWipe(events[0]);
+        var initial=board;
+        board=partial;DisplayFeedStatus();
+        board=onePage;SelectWipe(events[1]);DisplayFeedStatus();
+        Tests.Check(joinAddress.Text==events[1].Target.Endpoint && joinWhen.Text=="" && !armJoin.IsEnabled,
+            "calendar refresh clears a removed server's auto-filled time but keeps its address");
+        SelectWipe(events[1]);joinWhen.Text=events[0].Local;DisplayFeedStatus();
+        Tests.Check(joinWhen.Text==events[0].Local && armJoin.IsEnabled,"calendar refresh leaves manually entered join times intact");
+        board=partial;SelectWipe(events[0]);DisplayFeedStatus();
+        Tests.Check(feedStatus.Text.Contains("Partial") && !joinHint.Text.Contains(" online"),"warn users about partial wipe results and avoid claiming live player counts");
+        board=initial;DisplayFeedStatus();
         Tests.Check(joinAddress.Text=="192.0.2.2:28015" && joinWhen.Text==events[0].Local &&
             !reloadWipes.IsEnabled && wipeRows.Children.Count==2,"calendar selects the exact game port and local time with refresh cooldown");
         RenderTest("Wipe-day.png",1060,854,5);
@@ -383,6 +414,22 @@ internal partial class Optimizer {
         timer.Stop();
         var originalControls=ControlSettings();
         new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
+        W.Text="12";
+        bool invalidSize=false,invalidCap=false;
+        try {new ProfileEditor(this).Read();} catch(InvalidDataException){invalidSize=true;}
+        SetMode(0);
+        tuning.CapMode=3;inputCap.Text="2";
+        try {new ProfileEditor(this).Read();} catch(InvalidDataException){invalidCap=true;}
+        tuning.Decode(originalControls[4]);inputCap.Text=tuning.CustomCap.ToString();
+        var savedConfig=cfg;
+        var originalId=SettingsId;
+        cfg=new Config("graphics.drawdistance \"1000\"\neffects.ao \"True\"\ngraphics.fov \"80\"\n");
+        bool sameId=SettingsId==originalId;
+        cfg=new Config("graphics.drawdistance \"1000\"\neffects.ao \"True\"\ngraphics.fov \"88\"\n");
+        bool fovChanged=SettingsId!=originalId;
+        cfg=savedConfig;
+        Tests.Check(invalidSize && invalidCap,"new profiles never substitute previous values for unfinished size or frame limit fields");
+        Tests.Check(sameId && fovChanged,"comparison matches ignore overwritten values and account for inherited FOV");
         var editor=new ProfileEditor(this);
         editor.name.Text="Solo • night";
         editor.notes.Text="For busy wipes\r\nKeep distant players visible.  Łódź • 水";
@@ -391,7 +438,10 @@ internal partial class Optimizer {
         editor.graphics["graphics.drawdistance"].SelectedIndex=Array.IndexOf(GraphicChoice.ByKey["graphics.drawdistance"].Values,"1800")+2;
         editor.graphics["graphics.fov"].SelectedIndex=Array.IndexOf(GraphicChoice.ByKey["graphics.fov"].Values,"85")+2;
         editor.graphics["effects.ao"].SelectedIndex=1;
+        editor.Show(1);
+        var displayEditor=editor.scroll.Content;
         editor.SaveDraft(false);
+        Tests.Check(editor.scroll.Content==displayEditor,"profile editor keeps the active tab when saving changes");
         string json=Path.Combine(home,"share.json");
         var draft=editor.Read();
         draft.WriteFile(json,false);

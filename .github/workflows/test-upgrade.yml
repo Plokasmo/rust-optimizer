@@ -1,5 +1,11 @@
 name: Test Windows upgrade
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Also upgrade to the unreleased build on main
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -8,10 +14,24 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.candidate
+        with:
+          persist-credentials: false
+      - name: Build the candidate without signing or publishing
+        if: inputs.candidate
+        env:
+          DOTNET_ROLL_FORWARD: Major
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Choose main for the candidate upgrade test.' }
+          .\Build.ps1 -Test -Package
+          .\Publish.ps1
       - name: Install the first release and upgrade to the latest
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TEST_CANDIDATE: ${{ inputs.candidate }}
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
@@ -39,9 +59,19 @@ jobs:
           $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'RUST OPTIMIZER.lnk'
           $data = Join-Path $env:LOCALAPPDATA 'RustOptimizerV2'
           $preferences = Join-Path $data 'preferences.txt'
-          foreach ($release in $original, $latest) {
-            $installer = Get-VerifiedAsset $release 'RustOptimizer.msi'
-            $version = $release.tag_name.Substring(1)
+          $profile = Join-Path $data 'Profiles\test-profile.json'
+          $installers = foreach ($release in $original, $latest) {
+            [pscustomobject]@{Version=$release.tag_name.Substring(1); Path=(Get-VerifiedAsset $release 'RustOptimizer.msi')}
+          }
+          $candidate = $env:TEST_CANDIDATE -eq 'true'
+          if ($candidate) {
+            $next = ([version]([xml](Get-Content 'app.manifest' -Raw)).assembly.assemblyIdentity.version).ToString(3)
+            if ([version]$next -le [version]$latest.tag_name.Substring(1)) { throw 'Candidate must be newer than the latest release' }
+            $installers += [pscustomobject]@{Version=$next; Path=(Resolve-Path 'dist\RustOptimizer.msi').Path}
+          }
+          foreach ($item in $installers) {
+            $installer = $item.Path
+            $version = $item.Version
             $log = Join-Path $env:RUNNER_TEMP "install-$version.log"
             $process = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @('/i', ('"'+$installer+'"'), '/qn', '/norestart', '/L*v', ('"'+$log+'"')) -WindowStyle Hidden -Wait -PassThru
             if ($process.ExitCode -ne 0) {
@@ -60,12 +90,14 @@ jobs:
             if ($shortcut.TargetPath -ne $program) { throw 'Start menu shortcut targets a different program' }
             Write-Host "PASS $version installed with one registration and Start menu shortcut"
             if ($version -eq '3.5.0') {
-              New-Item -ItemType Directory -Path $data -Force | Out-Null
+              New-Item -ItemType Directory -Path (Split-Path $profile) -Force | Out-Null
               Set-Content -LiteralPath $preferences -Value 'test preference' -NoNewline
+              Set-Content -LiteralPath $profile -Value '{"Name":"Test profile"}' -NoNewline
             }
           }
           if ((Get-Content $preferences -Raw) -ne 'test preference') { throw 'User preferences were modified' }
-          $zip = Get-VerifiedAsset $latest 'RustOptimizer.zip'
+          if ((Get-Content $profile -Raw) -ne '{"Name":"Test profile"}') { throw 'Profile was modified' }
+          $zip = if ($candidate) { (Resolve-Path 'dist\RustOptimizer.zip').Path } else { Get-VerifiedAsset $latest 'RustOptimizer.zip' }
           $portable = Join-Path $env:RUNNER_TEMP 'portable'
           Expand-Archive -LiteralPath $zip -DestinationPath $portable
           $expected = @('Rust Optimizer.exe','Ethernet.ps1','README.md')
@@ -76,3 +108,7 @@ jobs:
             if ((Get-FileHash $source).Hash -ne (Get-FileHash $installed).Hash) { throw "Installed $name differs from portable release" }
           }
           Write-Host 'PASS upgrade retained user preferences and installed all expected files'
+          $remove = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @('/x', $id, '/qn', '/norestart') -WindowStyle Hidden -Wait -PassThru
+          if ($remove.ExitCode -ne 0 -or (Test-Path $program) -or (Test-Path $link)) { throw 'Uninstall failed' }
+          if ((Get-Content $preferences -Raw) -ne 'test preference' -or (Get-Content $profile -Raw) -ne '{"Name":"Test profile"}') { throw 'Uninstall changed user data' }
+          Write-Host 'PASS uninstall removed the app and shortcut and retained profiles and preferences'

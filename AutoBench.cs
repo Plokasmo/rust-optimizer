@@ -22,12 +22,23 @@ internal partial class Optimizer {
     StackPanel autoPanel,singlePanel,rows;
     TextBlock comparisonTitle,comparisonNote,testStatus,estimate,testTip,resultsHeader;
     string ReportFile {get{return Path.Combine(home,"comparison.txt");}}
-    const string PresetVersion="shadow-ik-v3|";
+    const string PresetVersion="timed-v4|";
+    static readonly string[] TimedKeys=Profiles.Managed().Select(s=>s.Key).Where(k=>k!="fps.limit").ToArray();
+    static readonly HashSet<string> CommonGraphics=new HashSet<string>(Profiles.Create(0,false,false).Select(s=>s.Key));
     string HardwareId {get{return hw.Gpu+"|"+hw.Vram+"|"+hw.Cpu+"|"+hw.Ram;}}
     string SettingsId {
         get {
-            return PresetVersion+configPath.ToLowerInvariant()+"|"+(upscale==2?"keep-"+cfg.Get("graphics.dlss")+"-"+cfg.Get("graphics.dlaa"):Dlss?"dlss":"native")+"|"+
-                string.Join(",",tuning.Plan(cfg,true).Where(x=>x.Key!="fps.limit").Select(x=>x.Key+"="+x.Value));
+            // All timed passes are uncapped. The first three inherit FOV and other
+            // Competitive-only keys, so a change to those saved values matters.
+            var live=tuning.Plan(cfg,true).ToDictionary(s=>s.Key,s=>s.Value);
+            var values=TimedKeys.Select(key=>{
+                if(!cfg.Has(key)) return "-";
+                if(CommonGraphics.Contains(key)) return "*";
+                if(upscale!=2 && (key=="graphics.dlss" || key=="graphics.dlaa")) return "*";
+                string value;
+                return live.TryGetValue(key,out value)?"set="+value:cfg.Get(key);
+            });
+            return PresetVersion+configPath.ToLowerInvariant()+"|"+(upscale==2?"keep":Dlss?"dlss":"native")+"|"+string.Join(",",values);
         }
     }
     StackPanel BuildComparison(StackPanel parent) {
