@@ -178,7 +178,7 @@
    <Border DockPanel.Dock="Top" Background="#17171A" BorderBrush="#39393B" BorderThickness="0,0,0,1" Padding="29,0" Height="48">
     <DockPanel LastChildFill="False">
      <StackPanel Name="MenuBar" Orientation="Horizontal"/>
-     <TextBlock Name="PlanSummary" DockPanel.Dock="Right" FontFamily="Consolas" FontSize="14" VerticalAlignment="Center" Foreground="{StaticResource Soft}"/>
+     <TextBlock Name="PlanSummary" DockPanel.Dock="Right" TextTrimming="CharacterEllipsis" FontFamily="Consolas" FontSize="14" VerticalAlignment="Center" Foreground="{StaticResource Soft}"/>
     </DockPanel>
    </Border>
    <ScrollViewer Name="Viewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -187,7 +187,19 @@
     <Grid Margin="0,5,0,0">
      <Grid.ColumnDefinitions><ColumnDefinition Width="0.74*"/><ColumnDefinition Width="34"/><ColumnDefinition/></Grid.ColumnDefinitions>
      <StackPanel>
-      <TextBlock Text="Graphics profile" Style="{StaticResource Heading}"/>
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Name="MyProfiles" Style="{StaticResource Small}" Content="My profiles" Padding="12,5" ToolTip="Create, edit, import or export a profile  (Ctrl+P)"/>
+       <TextBlock Text="Graphics profile" VerticalAlignment="Center" Style="{StaticResource Heading}"/>
+      </DockPanel>
+      <Button Name="ActiveProfile" Visibility="Collapsed" Style="{StaticResource Small}" Margin="0,10,0,0" Padding="12,8" HorizontalContentAlignment="Stretch" Background="{StaticResource Active}" BorderBrush="{StaticResource Red}">
+       <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="Edit   ›" Foreground="#FFAB96" VerticalAlignment="Center" Margin="9,0,0,0"/>
+        <StackPanel>
+         <TextBlock Name="CustomName" TextTrimming="CharacterEllipsis" FontSize="16" Foreground="#FFF1ED"/>
+         <TextBlock Name="CustomInfo" TextTrimming="CharacterEllipsis" FontWeight="Normal" Foreground="#D2C7C4"/>
+        </StackPanel>
+       </DockPanel>
+      </Button>
       <UniformGrid Name="Tabs" Columns="1" Margin="0,13,0,14"/>
       <DockPanel>
        <Button Name="Use" DockPanel.Dock="Right" Content="Select" Style="{StaticResource Small}" Padding="13,5"/>

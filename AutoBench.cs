@@ -183,6 +183,7 @@ internal partial class Optimizer {
         try {
         try {
             cfg=store.Read();
+            DetectUpscaling();
             client=new RustConsole(store.FilePath,stopTest.Token);
             files=new TrialFiles(store,cfg,Dlss,upscale!=2 && !Dlss,tuning);
             await client.Focus();
@@ -191,7 +192,7 @@ internal partial class Optimizer {
             await ComparisonRunner.Run(present,files,client,Diagnostics,useWinner,Progress);
             completed=true;
             report=present;
-            profile=report.Winner;
+            custom=null;priorSettings=null;profile=report.Winner;
             Activity.Log("Benchmark winner "+Profiles.Names[profile]+" applied live="+useWinner);
             statusText=Profiles.Names[profile]+" selected. "+(useWinner?"Winner sent to Rust.":"Saved graphics sent back to Rust.")+" Use Apply game settings after exit for a persistent profile.";
             Save();

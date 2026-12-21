@@ -379,6 +379,98 @@ internal partial class Optimizer {
         File.Delete(file);
         account=oldAccount;accounts=oldList;client=oldClient;confirmBatch=oldConfirm;batchWarning=Alert;
     }
+    internal void CheckProfiles(string fixture) {
+        timer.Stop();
+        var originalControls=ControlSettings();
+        new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
+        var editor=new ProfileEditor(this);
+        editor.name.Text="Solo • night";
+        editor.notes.Text="For busy wipes\r\nKeep distant players visible.  Łódź • 水";
+        editor.basis.SelectedIndex=3;
+        editor.displayMode.SelectedIndex=1;editor.scaling.SelectedIndex=1;editor.cap.SelectedIndex=2;
+        editor.graphics["graphics.drawdistance"].SelectedIndex=Array.IndexOf(GraphicChoice.ByKey["graphics.drawdistance"].Values,"1800")+2;
+        editor.graphics["graphics.fov"].SelectedIndex=Array.IndexOf(GraphicChoice.ByKey["graphics.fov"].Values,"85")+2;
+        editor.graphics["effects.ao"].SelectedIndex=1;
+        editor.SaveDraft(false);
+        string json=Path.Combine(home,"share.json");
+        var draft=editor.Read();
+        draft.WriteFile(json,false);
+        var copy=ProfileFile.Open(json);
+        var content=File.ReadAllText(json);
+        Tests.Check(copy.Name==draft.Name && copy.Notes==draft.Notes && copy.Id==null && copy.Preset==3 &&
+            copy.Motion==draft.Motion && copy.Commands.SequenceEqual(draft.Commands) && copy.Graphics.SequenceEqual(draft.Graphics),
+            "profile round trip preserves settings and multiline Unicode notes");
+        Tests.Check(!content.Contains(draft.Id) && !content.Contains("client.cfg") && !content.Contains("lastServer") &&
+            !content.Contains("SteamAccount") && !content.Contains("RustOptimizerV2"),"profile export omits identities, game paths, server history and account data");
+        int skipped;
+        var before=File.ReadAllText(fixture);
+        editor.Preview(copy);
+        editor.changedOnly.IsChecked=true;
+        Tests.Check(editor.graphics.Values.Count(c=>((System.Windows.Controls.DockPanel)c.Parent).Visibility==Visibility.Visible)==3,
+            "profile changes filter shows just the imported overrides");
+        editor.changedOnly.IsChecked=false;
+        Tests.Check(editor.name.Text!=draft.Name && ProfileFile.List(home,out skipped).Count==1 && File.ReadAllText(fixture)==before && custom==null,
+            "profile import is a preview and handles duplicate names");
+        editor.name.Text="Raid night";editor.SaveDraft(false);
+        Tests.Check(ProfileFile.List(home,out skipped).Count==2,"profile import saves a new independent file");
+        var raid=editor.Read();
+        editor.Duplicate();editor.name.Text="Raid day";editor.basis.SelectedIndex=2;editor.SaveDraft(false);
+        editor.name.Text="Daytime";editor.SaveDraft(false);
+        Tests.Check(ProfileFile.List(home,out skipped).Count==3 && editor.Read().Changes()["graphics.fov"]=="85",
+            "profile duplicate, preset switch and rename preserve overrides");
+        editor.RemoveSaved();editor.Load(raid,"Your saved settings. Select this profile to review the changes before applying.");
+        RenderUi((FrameworkElement)editor.Dialog.Content,"Profiles.png",932,696);
+        editor.Show(1);RenderUi((FrameworkElement)editor.Dialog.Content,"Profile-display.png",790,540);
+        editor.Show(2);RenderUi((FrameworkElement)editor.Dialog.Content,"Profile-commands.png",932,696);
+        editor.SaveDraft(true);
+        Tests.Check(custom!=null && ProfileName=="Raid night" && aspect==1 && upscale==1 && CurrentCap==2 && File.ReadAllText(fixture)==before,
+            "profile selection changes only the preview");
+        var plan=Plan();
+        Tests.Check(plan.Single(s=>s.Key=="graphics.drawdistance").Value=="1800" && plan.Single(s=>s.Key=="graphics.fov").Value=="85" &&
+            !plan.Any(s=>s.Key=="effects.ao") && plan.Single(s=>s.Key=="graphics.renderscale").Value=="1",
+            "custom profile changes, keep-current overrides and render-scale lock");
+        RenderTest("Profile-active.png",1060,854);
+        var reopened=new Optimizer(home,()=>false);
+        reopened.timer.Stop();
+        Tests.Check(reopened.ProfileName==ProfileName && reopened.aspect==1 && reopened.Plan().Any(s=>s.Key=="graphics.fov" && s.Value=="85"),
+            "profile selection persists across sessions");
+        reopened.Select(3);
+        Tests.Check(reopened.custom==null && reopened.ControlSettings().SequenceEqual(originalControls),
+            "profile switch after restart restores original display and command preferences");
+        var limited=new Tuning(new Hardware{Ram=8},0);
+        var portable=new ProfileFile{Name="Shared",Base=Profiles.Names[0],FpsMode=1,Commands=new[]{"gc.buffer","graphics.reflexmode","effects.maxgibs"}};
+        portable.Validate();portable.SetTuning(limited);
+        Tests.Check(limited.CapMode==0 && limited.Startup(new Config("gc.buffer \"256\"\ngraphics.reflexmode \"0\"\neffects.maxgibs \"20\"\nfps.limit \"120\"\n"))==" -effects.maxgibs 0",
+            "profile skips unsupported GPU, RAM and refresh settings on another PC");
+        var st=new Store(fixture,home);
+        st.Apply(plan,null,()=>false,cfg);
+        Tests.Check(st.Read().Get("graphics.drawdistance")=="1800" && st.Read().Get("effects.ao")==cfg.Get("effects.ao"),"profile file applies through the backed-up store");
+        st.Apply(null,st.Backups().First(),()=>false);
+        Tests.Check(File.ReadAllText(fixture)==before,"profile restore leaves the original config intact");
+        Select(3);
+        Tests.Check(ControlSettings().SequenceEqual(originalControls),"profile selection leaves the original display and command preferences intact");
+        Tests.Check(custom==null && Plan().Single(s=>s.Key=="graphics.fov").Value=="90" && Plan().Single(s=>s.Key=="graphics.drawdistance").Value=="1500",
+            "custom profile never edits Competitive defaults");
+        foreach(var test in new[]{content.Replace("graphics.fov=85","graphics.fov=999"),content.Replace("graphics.fov=85","graphics.renderscale=0.1"),
+            content.Replace("graphics.fov=85","global.exec=evil"),content.Replace("graphics.fov=85","graphics.drawdistance=1500"),
+            content.Replace("graphics.fov=85","graphics.fov=85;quit"),content.Replace("graphics.fov=85","graphics.fov=85\\nexec"),
+            content.Insert(content.IndexOf('{')+1,"\"Id\":\"../../hijack\","),content.Insert(content.IndexOf('{')+1,"\"Name\":\"Repeated\","),
+            "not a profile",new string('x',32769)}) {
+            File.WriteAllText(json,test);bool refused=false;
+            try {ProfileFile.Open(json);} catch(InvalidDataException) {refused=true;}
+            Tests.Check(refused,"profile rejects malformed, unsafe or oversized imports");
+        }
+        bool bad=false;
+        try {copy.Commands=new[]{"+quit"};copy.Validate();} catch(InvalidDataException){bad=true;}
+        Tests.Check(bad,"profile rejects arbitrary launch commands");
+        bad=false;try {ProfileFile.LocalPath(home,"../other");} catch(InvalidDataException){bad=true;}
+        Tests.Check(bad,"profile prevents path traversal");
+        File.Delete(json);
+        string broken=ProfileFile.LocalPath(home,Guid.NewGuid().ToString("N"));
+        File.WriteAllText(broken,"{");
+        Tests.Check(ProfileFile.List(home,out skipped).Count==2 && skipped==1,"profile library isolates damaged files");
+        foreach(var path in Directory.GetFiles(ProfileFile.Folder(home))) File.Delete(path);
+    }
     internal void RenderTest(string file,int width,int height,int target=0,int preset=-1) {
         timer.Stop();
         if(preset>=0) Select(preset);
@@ -824,6 +916,15 @@ internal static class Tests {
         Check(simple.Low==50 && simple.Average==50 && simple.Ping<0,"FPS only fallback");
         var seconds=Capture.Parse(new StringReader("frame time (s)\n"+string.Concat(Enumerable.Repeat("0.02\n",110))),"s");
         Check(seconds.Average==50,"frame duration in seconds");
+        foreach(var label in new[]{"Time per frame (s)","Frame time (in s)","Frame duration (in s)"}) {
+            var sample=Capture.Parse(new StringReader(label+"\n"+string.Concat(Enumerable.Repeat("0.02\n",110))),"seconds");
+            Check(sample.Average==50,"frame window uses seconds for "+label);
+        }
+        var random=new Random(6);
+        var values=Enumerable.Range(0,10003).Select(i=>random.Next(1,111)).ToArray();
+        var large=Capture.Parse(new StringReader("FrameTimeMs\n"+string.Join("\n",values)),"large");
+        Check(Math.Abs(large.Low-1000/values.OrderByDescending(x=>x).Take(101).Average())<.000001 && large.Count==values.Length,
+            "large log 1% lows match a sorted reference with 10,003 frames");
         bool bad=false;
         try {Capture.Parse(new StringReader("other data\nabc\n"),"bad");} catch(InvalidDataException) {bad=true;}
         Check(bad,"reject unrecognized CSV");
@@ -1003,6 +1104,8 @@ internal static class Tests {
                 }
             }
             File.WriteAllText(fixture,sample);
+            File.WriteAllLines(Path.Combine(root,"preferences.txt"),new[]{fixture,"2","0","1440","1080","0"});
+            new Optimizer(root,()=>false).CheckProfiles(fixture);
             File.WriteAllLines(Path.Combine(root,"preferences.txt"),new[]{fixture,"2","0","1440","1080","0"});
             var ui=new Optimizer(root,()=>FakeRunning,p=>Arguments=p.Arguments);
             ui.Exercise(fixture);

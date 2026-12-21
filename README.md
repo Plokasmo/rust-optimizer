@@ -16,6 +16,15 @@ The initial releases through v3.5.1 are unsigned. The project is preparing for S
 
 Releases share `%LOCALAPPDATA%\RustOptimizerV2` to preserve preferences and backups. To uninstall, close the optimizer and use **Windows Settings → Apps → Installed apps → RUST OPTIMIZER → Uninstall**. For a portable copy, delete the extracted folder. Personal data stays on this PC. See [the privacy policy](PRIVACY.md) for storage and removal instructions.
 
+## My profiles
+
+1. Pick a built-in preset or a saved profile. Open **My profiles** beside Graphics profile or press **Ctrl+P**. Choose **New from current** to start with the choices on the main screen. **Duplicate** copies the draft you are editing.
+2. Name your profile and add optional notes, such as the maps, hardware or play style it suits. Search **Graphics** for a setting or tick **Changes only** to review overrides. **Preset** follows the starting preset, **Keep in-game** skips that setting, and an explicit value overrides the preset. **Reset graphics** clears the overrides. Render scale stays at 100%.
+3. Use **Display & FPS** for resolution, upscaling and frame limit. **Commands** lets you select the built-in options. Hardware-dependent values use the receiving PC's capabilities. Use **Save** or **Ctrl+S** to keep your profile on this Windows account. Select a saved profile to rename, edit or delete it.
+4. Choose **Save & select** or **Select profile** to preview it on the main screen. Review the changes before saving to Rust or queuing them for exit. Steam launch options still require a separate confirmation in **PC & Steam**. Selecting a built-in preset brings back your previous display and command choices. The automatic benchmark compares the four built-in presets.
+
+To share a draft, check your name and notes for private information and choose **Export…**. Send just the resulting JSON file. Your friend can choose **Import JSON…**, review and edit it, then save an independent copy. Duplicate names receive a number. The importer accepts RUST OPTIMIZER profiles up to 32 KB with recognized settings and built-in switches. Importing alone leaves Rust, Steam and Windows unchanged.
+
 ## Updates, logs and Windows protection
 
 Each launch checks [GitHub's latest stable release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for `Plokasmo/rust-optimizer` in the background. The request sends a regular GitHub request with the app version. No account or personal settings are needed. Source commits alone do not trigger upgrades. **Updates** shows the result or lets you retry when offline. Until a release exists, keep using the local copy.

@@ -148,7 +148,8 @@ internal partial class Optimizer {
         int changes=selected.Count(s=>s.Value!=cfg.Get(s.Key));
         int count=selected.Count;
         nav[1].Content="Auto commands ("+count+")";
-        T("PlanSummary").Text=Profiles.Names[profile]+"   /   "+(Valid?Width+" × "+Height:"Check resolution");
+        T("PlanSummary").Text=ProfileName+"   /   "+(Valid?Width+" × "+Height:"Check resolution");
+        T("PlanSummary").ToolTip=T("PlanSummary").Text;
         Get<StackPanel>("CommandPage").IsEnabled=!queued;
         for(int i=0;i<switches.Count;i++) {
             var t=tuning.Items[i];var b=switches[i];

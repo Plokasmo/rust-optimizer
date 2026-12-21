@@ -18,6 +18,7 @@ Network destinations see your source IP address and may log request times. Web r
 
 - The app reads hardware and display information, running processes, network adapters, game settings and relevant Steam account entries to provide its features. Changes use the controls described in the [user guide](README.md).
 - Preferences, the last selected benchmark address, benchmark results, downloaded installers and restore data are stored under `%LOCALAPPDATA%\RustOptimizerV2`. Backups can include your existing game settings, Steam account identifiers and private launch options. Never post that folder publicly.
+- Saved profiles live in `%LOCALAPPDATA%\RustOptimizerV2\Profiles`. Export writes a plain-text JSON file to the location you choose. It contains the profile name, notes, preset, graphics, display and command choices. The app excludes local paths, account details, server history, system changes and backups. Check your notes and name before sharing. Delete exported copies separately.
 - **Open logs** opens `%LOCALAPPDATA%\Rust Optimizer Logs`. Activity logs and managed crash reports can include action names, times, version numbers and error locations. The app removes its own logs over 30 days old at startup. Review any files before sharing.
 - Live benchmarking and server joins can temporarily use the clipboard and send game console input. Windows clipboard history or sync may retain text. In-game commands can generate files in Rust’s configuration or diagnostics folders. Exported CSVs go to the location you choose.
 

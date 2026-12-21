@@ -85,10 +85,15 @@ internal partial class Optimizer {
             win=(Window)XamlReader.Load(stream);
         win.Title=Release.Title;
         On("Guide",QuickStart);
+        On("MyProfiles",ManageProfiles);
+        On("ActiveProfile",ManageProfiles);
         On("Logs",OpenLogs);
         On("Updates",UpdatesMenu);
         win.PreviewKeyDown+=(s,e)=>{
             if(comparing || savingPc || installing) return;
+            if(e.Key==Key.P && Keyboard.Modifiers==ModifierKeys.Control && !queued) {
+                e.Handled=true;Guard(ManageProfiles);return;
+            }
             if(e.Key==Key.F1 || (e.Key==Key.L && Keyboard.Modifiers==ModifierKeys.Control)) {
                 e.Handled=true;
                 B(e.Key==Key.F1?"Guide":"Logs").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -164,7 +169,9 @@ internal partial class Optimizer {
     void Save() {
         try {
             Directory.CreateDirectory(home);
-            File.WriteAllLines(Prefs,new[]{configPath,profile.ToString(),aspect.ToString(),customW.ToString(),customH.ToString(),upscale.ToString(),tuning.Encode(),motion.Encode(),lastServer,wipeRegion,wipeView});
+            var lines=new[]{configPath,profile.ToString()}.Concat(ControlSettings()).Concat(new[]{lastServer,wipeRegion,wipeView,custom==null?"":custom.Id});
+            if(custom!=null && priorSettings!=null) lines=lines.Concat(priorSettings);
+            File.WriteAllLines(Prefs,lines);
             Activity.Log("Preferences saved");
         } catch(Exception e) {Activity.Error("Preferences",e);Flash("Could not save your app preferences. "+e.Message);}
     }
@@ -174,8 +181,6 @@ internal partial class Optimizer {
             if(!File.Exists(Prefs)) return;
             var lines=File.ReadAllLines(Prefs);
             if(lines.Length<6) return;
-            if(lines.Length>=7) savedTuning=lines[6];
-            if(lines.Length>=8) motion.Decode(lines[7]);
             if(lines.Length>=9) {
                 var previous=ServerTarget.Parse(lines[8]);
                 if(previous!=null) lastServer=previous.Endpoint;
@@ -183,9 +188,19 @@ internal partial class Optimizer {
             if(lines.Length>=10 && WipeBoard.Regions.ContainsKey(lines[9])) wipeRegion=lines[9];
             if(lines.Length>=11 && WipeViews.Contains(lines[10])) wipeView=lines[10];
             if(Path.GetFileName(lines[0]).Equals("client.cfg",StringComparison.OrdinalIgnoreCase)) configPath=lines[0];
-            profile=Limit(lines[1],3,2); aspect=Limit(lines[2],2,0);
-            customW=Limit(lines[3],16384,1440);customH=Limit(lines[4],8640,1080);
-            upscale=Limit(lines[5],2,0);
+            profile=Limit(lines[1],3,2);
+            ReadControls(lines.Skip(2).Take(6).ToArray());
+            if(lines.Length>=12 && lines[11]!="") {
+                if(lines.Length>=18) priorSettings=lines.Skip(12).Take(6).ToArray();
+                try {
+                    custom=ProfileFile.Open(ProfileFile.LocalPath(home,lines[11]));
+                    custom.Id=lines[11];profile=custom.Preset;
+                } catch(Exception e) {
+                    Activity.Error("Reopen profile",e);
+                    if(priorSettings!=null) ReadControls(priorSettings);
+                    priorSettings=null;
+                }
+            }
         } catch(Exception e) {Activity.Error("Read preferences",e);}
     }
     static int Limit(string value,int max,int fallback) {
@@ -206,6 +221,11 @@ internal partial class Optimizer {
             store=st;
             Activity.Log("Game settings loaded");
         } catch(Exception e) {Activity.Error("Load game settings",e);error=e.Message;}
+        finally {DetectUpscaling();}
+    }
+    void DetectUpscaling() {
+        supportsDlss=hw.CanDlss(configPath,cfg);
+        fsrStatus=hw.Fsr(configPath,cfg);
     }
     void BuildTabs() {
         var labels=new[]{"Lighter shadows and fewer particles","Full textures and richer lighting","Distant detail with fewer reflections","Low detail · 1,500 m · 90° FOV"};
@@ -225,7 +245,14 @@ internal partial class Optimizer {
             Get<UniformGrid>("Tabs").Children.Add(tab);
         }
     }
-    void Select(int index) {profile=index;Activity.Log("Profile "+Profiles.Names[index]);message="";Refresh();}
+    void Select(int index) {
+        profile=index;custom=null;Activity.Log("Profile "+Profiles.Names[index]);message="";
+        if(priorSettings!=null) {
+            ReadControls(priorSettings);priorSettings=null;
+            tuning.Decode(savedTuning);inputCap.Text=tuning.CustomCap.ToString();
+            SetMode(aspect);
+        } else Refresh();
+    }
     void SetUpscale(int index) {upscale=index;Activity.Log("Upscaling "+index);message="";Refresh();}
     void Highlight(Button b,bool selected) {
         System.Windows.Automation.AutomationProperties.SetItemStatus(b,selected?"Selected":"");
@@ -293,18 +320,30 @@ internal partial class Optimizer {
     int Height {get{return Limit(H.Text,8640,0);}}
     bool Valid {get{return Width>=640 && Height>=480;}}
     string Flags() {return Game.Flags(Width,Height);}
-    bool Dlss {get{return upscale==0 && hw.CanDlss(configPath,cfg);}}
+    bool supportsDlss;
+    string fsrStatus;
+    bool Dlss {get{return upscale==0 && supportsDlss;}}
     List<Setting> Plan() {
         bool dlss=Dlss;
-        return Profiles.Create(profile,dlss,upscale!=2 && !dlss,tuning.Plan(cfg,false,profile==3));
+        var plan=Profiles.Create(profile,dlss,upscale!=2 && !dlss,tuning.Plan(cfg,false,profile==3));
+        if(custom!=null) custom.Adjust(plan);
+        return plan;
     }
     void Refresh() {
         
         T("ConfigLabel").Text=store==null?"Find Rust settings   ›":"Rust settings found   ·   Change file";
         B("Browse").ToolTip=store==null?"Select cfg\\client.cfg":configPath+"\nClick to change";
+        B("ActiveProfile").Visibility=custom==null?Visibility.Collapsed:Visibility.Visible;
+        if(custom!=null) {
+            T("CustomName").Text=custom.Name+"   ✓";
+            T("CustomInfo").Text=custom.Base+" base  ·  "+(custom.Notes==""?"Custom profile":custom.Notes.Replace('\r',' ').Replace('\n',' '));
+            B("ActiveProfile").ToolTip=custom.Notes==""?"Edit profile":custom.Notes;
+            System.Windows.Automation.AutomationProperties.SetName(B("ActiveProfile"),custom.Name+", selected. Edit profile");
+        }
         for(int i=0;i<tabs.Length;i++) {
-            bool selected=i==profile;
+            bool selected=custom==null && i==profile;
             var tab=tabs[i];
+            tab.Padding=custom==null?new Thickness(15,9,13,9):new Thickness(15,5,13,5);
             tab.Background=selected?(Brush)win.Resources["Active"]:(Brush)win.Resources["Panel"];
             tab.BorderBrush=selected?Red:Brushes.Transparent;
             var content=(StackPanel)tab.Content;
@@ -323,11 +362,10 @@ internal partial class Optimizer {
         T("ModeInfo").Foreground=listed && Valid?Soft:ColorOf("FFBF77");
         T("ScaleInfo").Text=!Valid?"Correct both dimensions to enable launch.":stretch?"Launch here for 4:3. Enable GPU scaling and select "+(hw.Rtx?"Full-screen in NVIDIA Control Panel.":hw.Gpu.Contains("Radeon")?"Full panel in AMD Software.":"Full panel (AMD) or Full-screen (NVIDIA)."):
             "Save this size in PC & Steam to use it every time you play.";
-        bool supportsDlss=hw.CanDlss(configPath,cfg);
         string dlss=upscale==2?"Keep saved DLSS and DLAA":upscale==1?"DLSS and DLAA off":
             supportsDlss?"DLSS Max Quality":hw.Rtx?"DLSS support unconfirmed":"DLSS requires an RTX GPU";
         T("DlssInfo").Text="100% render scale  ·  "+dlss;
-        T("FsrInfo").Text=hw.Fsr(configPath,cfg);
+        T("FsrInfo").Text=fsrStatus;
         string reason;
         recommended=hw.Suggest(Width*Height,out reason);
         bool measured=report!=null && report.Matches(HardwareId,SettingsId,Width,Height);
@@ -339,12 +377,13 @@ internal partial class Optimizer {
         T("Rec").Text=(measured?"Test winner · ":"Suggested · ")+Profiles.Names[recommended];
         T("Reason").Text=reason; T("Reason").ToolTip="Estimate based on the largest dedicated GPU, CPU threads, memory and pixel count. No FPS benchmark.";
         if(measured) T("Reason").ToolTip="Result from "+report.When.ToString("g")+" at the same window size and selected settings.";
-        B("Use").Content=measured?"Use winner":"Use suggestion"; B("Use").Visibility=recommended==profile?Visibility.Collapsed:Visibility.Visible;
+        B("Use").Content=measured?"Use winner":"Use suggestion"; B("Use").Visibility=custom==null && recommended==profile?Visibility.Collapsed:Visibility.Visible;
         B("CopyFlags").IsEnabled=Valid;
         State();
     }
     void State() {
         B("Guide").IsEnabled=B("Updates").IsEnabled=!comparing && !installing;
+        B("MyProfiles").IsEnabled=B("ActiveProfile").IsEnabled=!comparing && !queued && !installing;
         if(comparing) {
             foreach(var name in new[]{"Browse","Review","Restore","Apply","Boost","Launch"}) B(name).IsEnabled=false;
             T("NoteLead").Text="Benchmark running";
@@ -368,7 +407,7 @@ internal partial class Optimizer {
         B("Restore").IsEnabled=store!=null && !queued;
         B("Apply").Content=queued?"Cancel queue":active?"Queue after exit":"Apply game settings";
         string lead="",body="";bool warn=false;
-        if(queued) {lead=commandsOnly?"Commands queued":Profiles.Names[profile]+" queued";body="Keep the optimizer open. Changes will be saved after Rust exits and loaded on the next launch.";warn=true;}
+        if(queued) {lead=commandsOnly?"Commands queued":custom==null?ProfileName+" queued":"Custom profile queued";body="Keep the optimizer open. Changes will be saved after Rust exits and loaded on the next launch.";warn=true;}
         else if(page==5) {lead="Wipe day";body="Wipe times use your PC clock. Check update delays with the server owner. A join request cannot reserve a slot.";}
         else if(store==null) {lead="Find Rust";body=error;warn=true;}
         else if(!CapValid) {lead="Check auto commands";body="Enter a cap between 30 and 240 FPS or pick another limit.";warn=true;}
@@ -425,7 +464,7 @@ internal partial class Optimizer {
         try {
             var count=store.Apply(plan,restore,running,reviewed);
             Activity.Log((restore!=null?"Restored":commandsOnly?"Commands":"Applied "+Profiles.Names[profile])+" changes="+count);
-            result=count==0?"Settings already match.":(restore!=null?"Backup restored.":commandsOnly?"Commands saved.":Profiles.Names[profile]+" applied.")+" "+count+" settings saved with a backup.";
+            result=count==0?"Settings already match.":(restore!=null?"Backup restored.":commandsOnly?"Commands saved.":ProfileName+" applied.")+" "+count+" settings saved with a backup.";
         } finally {commandsOnly=false;pending=null;LoadConfig();active=running();message="";Refresh();}
         Flash(result+" Choose Launch only to play with the saved settings.");
     }

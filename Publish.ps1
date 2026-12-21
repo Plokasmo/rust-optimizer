@@ -8,6 +8,7 @@ $source = @(
     'LICENSE','SIGNING.md','PRIVACY.md','SECURITY.md','Package.ps1',
     'signpath\Check.ps1','signpath\app.xml','signpath\helper.xml','signpath\installer.xml',
     'app.manifest','Installer.wxs','Main.xaml','Ethernet.ps1','Activity.cs','App.cs',
+    'CustomProfiles.cs','ProfileEditor.cs',
     'AutoBench.cs','Benchmark.cs','Comparison.cs','Dashboard.cs','Dialogs.cs','Ethernet.cs',
     'Health.cs','LinkBenchmark.cs','PcAndSteam.cs','Profiles.cs','Recommended.cs','RustConsole.cs',
     'Scene.cs','ServerTarget.cs','SteamConfig.cs','SystemInfo.cs','Tests.cs','Tuning.cs',

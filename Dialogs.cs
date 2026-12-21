@@ -15,7 +15,7 @@ internal partial class Optimizer {
             Background=ColorOf("18191D"),Foreground=Brushes.White,FontFamily=win.FontFamily,FontSize=14,
             ShowInTaskbar=false};
         var dock=new DockPanel{Margin=new Thickness(22)};
-        var header=new TextBlock{Text=title,FontSize=22,FontWeight=FontWeights.Bold};
+        var header=new TextBlock{Text=title,FontSize=22,FontWeight=FontWeights.Bold,TextTrimming=TextTrimming.CharacterEllipsis,ToolTip=title};
         var desc=new TextBlock{Text=note,Foreground=Soft,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,15)};
         DockPanel.SetDock(header,Dock.Top);DockPanel.SetDock(desc,Dock.Top);dock.Children.Add(header);dock.Children.Add(desc);
         var done=new Button{Content="Close",Style=(Style)win.Resources[typeof(Button)],HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,15,0,0),IsCancel=true};
@@ -77,7 +77,7 @@ internal partial class Optimizer {
         int count=plan.Count(v=>cfg.Has(v.Key) && cfg.Get(v.Key)!=v.Value);
         string info=store==null?"Preview only. Select the game's client.cfg to compare.":count+" settings differ from disk. Missing keys are skipped. Hover a row for its console variable.";
         info+="\n"+(Valid?"Launch separately at "+Width+" × "+Height+".":"Enter a valid launch size.")+" "+(active?"Rust is running. Queued settings use the file after exit.":"");
-        var d=Dialog(queued && commandsOnly?"Auto commands":Profiles.Names[profile]+"  /  Graphics and commands",info,out list);
+        var d=Dialog(queued && commandsOnly?"Auto commands":ProfileName+"  /  Graphics and commands",info,out list);
         ReviewRow(list,"Setting","On disk","Profile",null,true);
         foreach(var v in plan)
             ReviewRow(list,v.Name,Value(v.Key,cfg.Get(v.Key)),store!=null && !cfg.Has(v.Key)?"Skipped":Value(v.Key,v.Value),v.Key,cfg.Get(v.Key)!=v.Value);

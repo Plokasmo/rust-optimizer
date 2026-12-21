@@ -45,21 +45,22 @@ internal sealed class Capture {
             sep=new[]{';','\t',','}.OrderByDescending(d=>line.Count(ch=>ch==d)).First();
             var fields=Fields(line,sep);
             var labels=fields.Select(s=>Regex.Replace(s.ToLowerInvariant(),"[^a-z0-9]","")).ToArray();
-            index=Array.FindIndex(labels,s=>Regex.IsMatch(s,@"^(?:raw|total|client|cpu)?(?:frametime|frameduration|deltatime|unscaleddeltatime|msbetweenpresents|timeperframe|msperframe|framems)(?:in)?(?:ms|s|sec|seconds|milliseconds)?$"));
+            const string frameHeader=@"^(?:raw|total|client|cpu)?(?:frametime|frameduration|deltatime|unscaleddeltatime|msbetweenpresents|timeperframe|msperframe|framems)(?:in)?(?<unit>ms|s|secs?|seconds?|milliseconds?)?$";
+            index=Array.FindIndex(labels,s=>Regex.IsMatch(s,frameHeader));
             if(index<0) {
                 index=Array.FindIndex(labels,s=>s=="fps" || s=="framespersecond" || s=="clientfps" || s=="framerate");
                 fps=index>=0;
             }
             if(index>=0) {
                 heading=fields[index].Trim();
-                seconds=Regex.IsMatch(labels[index],@"(times|durations|sec|(?<!milli)seconds)$");
+                seconds=Regex.Match(labels[index],frameHeader).Groups["unit"].Value.StartsWith("s",StringComparison.Ordinal);
                 pingIndex=Array.FindIndex(labels,s=>s=="ping" || s=="pingms" || s=="latencyms");
             }
         }
         if(index<0) throw new InvalidDataException("No frame-time or FPS column found. Pick a Rust FPS log with a header.");
         var frames=new List<double>();
         int skipped=0,pings=0;double sum=0;
-        var pingSamples=new List<double>();
+        var pingSamples=secondsToKeep>0 && pingIndex>=0?new List<double>():null;
         string row;
         while((row=reader.ReadLine())!=null) {
             if(String.IsNullOrWhiteSpace(row)) continue;
@@ -72,8 +73,9 @@ internal sealed class Capture {
             frames.Add(f);
             double p;
             if(pingIndex>=0 && fields.Length>pingIndex && Number(fields[pingIndex],sep,out p) && p>=0 && p<60000) {
-                sum+=p;pings++;pingSamples.Add(p);
-            } else pingSamples.Add(-1);
+                sum+=p;pings++;
+            } else p=-1;
+            if(pingSamples!=null) pingSamples.Add(p);
         }
         if(frames.Count<100 || skipped>frames.Count/4) throw new InvalidDataException("Too few valid frames. Record at least 100 frames and stop logging before import.");
         if(secondsToKeep>0) {
@@ -87,22 +89,33 @@ internal sealed class Capture {
             while(begin>0 && duration<secondsToKeep*1000) duration+=frames[--begin];
             if(end-begin<100 || duration<secondsToKeep*1000 || elapsed-tail-duration<4000)
                 throw new InvalidDataException("Insufficient stable frames after warm-up. Retry after the scene has loaded.");
-            frames=frames.GetRange(begin,end-begin);
+            frames.RemoveRange(end,frames.Count-end);frames.RemoveRange(0,begin);
             sum=0;pings=0;
-            for(int i=begin;i<end;i++) if(pingSamples[i]>=0) {sum+=pingSamples[i];pings++;}
+            if(pingSamples!=null) for(int i=begin;i<end;i++) if(pingSamples[i]>=0) {sum+=pingSamples[i];pings++;}
         }
-        var sorted=frames.ToArray();Array.Sort(sorted);
-        if(sorted[sorted.Length/2]<0.1) throw new InvalidDataException("Frame units are unclear. Use a Frame Time (ms), Frame Time (s) or FPS header.");
         var result=new Capture{Name=label,Count=frames.Count,Skipped=skipped,Source=heading};
-        result.FrameMs=frames.Average();result.Average=1000/result.FrameMs;
-        result.Duration=result.FrameMs*frames.Count/1000;
-        result.Low=1000/sorted.Skip(sorted.Length-(int)Math.Ceiling(sorted.Length*.01)).Average();
         if(pings>0) result.Ping=sum/pings;
         result.Peaks=new double[100];
+        // Keep only the slowest 1% in a min-heap. Frame order stays intact for the chart.
+        var slow=new double[(frames.Count+99)/100];
+        double total=0;int tiny=0;
         for(int i=0;i<frames.Count;i++) {
+            double ms=frames[i];total+=ms;if(ms<0.1) tiny++;
             int bin=i*100/frames.Count;
-            result.Peaks[bin]=Math.Max(result.Peaks[bin],frames[i]);
+            result.Peaks[bin]=Math.Max(result.Peaks[bin],ms);
+            if(ms<=slow[0]) continue;
+            int pos=0;
+            while(pos*2+1<slow.Length) {
+                int child=pos*2+1;
+                if(child+1<slow.Length && slow[child+1]<slow[child]) child++;
+                if(slow[child]>=ms) break;
+                slow[pos]=slow[child];pos=child;
+            }
+            slow[pos]=ms;
         }
+        if(tiny>frames.Count/2) throw new InvalidDataException("Frame units are unclear. Use a Frame Time (ms), Frame Time (s) or FPS header.");
+        result.FrameMs=total/frames.Count;result.Average=1000/result.FrameMs;
+        result.Duration=total/1000;result.Low=1000/slow.Average();
         return result;
     }
     public static Capture Read(string path,int secondsToKeep=0) {
