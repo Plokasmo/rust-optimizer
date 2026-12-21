@@ -5,6 +5,8 @@ if ($Prepare -and $Publish) { throw 'Prepare and publish are separate steps.' }
 $repo = 'Plokasmo/rust-optimizer'
 $source = @(
     '.gitattributes','.gitignore','README.md','PUBLISH.md','Build.ps1','Publish.ps1',
+    'LICENSE','SIGNING.md','PRIVACY.md','SECURITY.md','Package.ps1',
+    'signpath\Check.ps1','signpath\app.xml','signpath\helper.xml','signpath\installer.xml',
     'app.manifest','Installer.wxs','Main.xaml','Ethernet.ps1','Activity.cs','App.cs',
     'AutoBench.cs','Benchmark.cs','Comparison.cs','Dashboard.cs','Dialogs.cs','Ethernet.cs',
     'Health.cs','LinkBenchmark.cs','PcAndSteam.cs','Profiles.cs','Recommended.cs','RustConsole.cs',
@@ -77,6 +79,10 @@ try {
             throw 'An equal or newer release tag already exists. Review the version before publishing.'
         }
     }
+    if ((Test-Path -LiteralPath 'signpath') -and ((Get-Item -LiteralPath 'signpath' -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Unexpected signing directory link.'
+    }
+    New-Item -ItemType Directory -Force -Path 'signpath' | Out-Null
     foreach ($file in $source) {
         if (Test-Path -LiteralPath $file) {
             $entry=Get-Item -LiteralPath $file -Force
@@ -91,6 +97,6 @@ try {
     }
     $commit = Invoke-ReleaseCommand 'git' @('rev-parse','HEAD')
     $uploads = @($assets | ForEach-Object {Join-Path $PSScriptRoot $_})
-    $notes = 'Use RustOptimizer.msi to install or upgrade from Windows. Extract RustOptimizer.zip for the portable version. Close the optimizer before upgrading. Keep Windows security protections enabled.'
+    $notes = 'Use RustOptimizer.msi to install or upgrade from Windows. Extract RustOptimizer.zip for the portable version. Close the optimizer before upgrading. Keep Windows security protections enabled. [Code signing policy](https://github.com/Plokasmo/rust-optimizer/blob/main/SIGNING.md)'
     Invoke-ReleaseCommand 'gh' (@('release','create',$tag,'--repo',$remote,'--target',$commit,'--latest','--title','RUST OPTIMIZER','--notes',$notes)+$uploads)
 } finally { Pop-Location }

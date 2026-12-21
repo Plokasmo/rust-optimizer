@@ -1,0 +1,28 @@
+# Privacy policy for RUST OPTIMIZER
+
+RUST OPTIMIZER runs on your PC. It does not require an optimizer account, send analytics or upload logs, crash reports, hardware inventories, Steam credentials, configuration files or benchmark results to the maintainer.
+
+## Network activity
+
+| When | Destination and data |
+| --- | --- |
+| Every startup and manual update check | GitHub receives a request for the latest public release of Plokasmo/rust-optimizer. The request identifies the app and version. GitHub serves an installer only if you choose to download it. |
+| Opening Wipe day | [Wipe Board](https://wipeboard.net/api) receives a request for the public server directory with the app version. It refreshes while the page is active. Search text, filters, favorites and recent servers are matched locally. |
+| Connection tests | ICMP echo packets go to your gateway or the selected host. The initial general test target is Cloudflare at 1.1.1.1. A selected game port is ignored for ping tests. |
+| Launching or joining | Steam or the running game receives your launch settings or the chosen server address. The game contacts the server, which can see your connection. |
+| Opening an external link | Your browser or Steam opens the destination shown in the app. |
+
+Network destinations see your source IP address and may log request times. Web requests include standard HTTP metadata. Windows may use its own security services when checking downloads. See the policies of [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Microsoft](https://privacy.microsoft.com/privacystatement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [Steam](https://store.steampowered.com/privacy_agreement/) and [Facepunch](https://facepunch.com/legal/privacy). Wipe Board and individual server operators control their own logs. Avoid those optional features if you do not want those connections.
+
+## Data on this PC
+
+- The app reads hardware and display information, running processes, network adapters, game settings and relevant Steam account entries to provide its features. Changes use the controls described in the [user guide](README.md).
+- Preferences, the last selected benchmark address, benchmark results, downloaded installers and restore data are stored under `%LOCALAPPDATA%\RustOptimizerV2`. Backups can include your existing game settings, Steam account identifiers and private launch options. Never post that folder publicly.
+- **Open logs** opens `%LOCALAPPDATA%\Rust Optimizer Logs`. Activity logs and managed crash reports can include action names, times, version numbers and error locations. The app removes its own logs over 30 days old at startup. Review any files before sharing.
+- Live benchmarking and server joins can temporarily use the clipboard and send game console input. Windows clipboard history or sync may retain text. In-game commands can generate files in Rust’s configuration or diagnostics folders. Exported CSVs go to the location you choose.
+
+## Removal and questions
+
+Use **Backups** and **PC & Steam → Restore all** before removing data if you want to undo changes. Close the app. You can delete its two local folders above to remove logs, preferences and backups. Deleting backups permanently removes the optimizer’s ability to restore those settings. Manage exported reports, game logs and clipboard history separately.
+
+For a privacy or security concern, [contact the maintainer privately](https://github.com/Plokasmo/rust-optimizer/security/advisories/new).

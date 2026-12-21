@@ -68,7 +68,9 @@ jobs:
           $zip = Get-VerifiedAsset $latest 'RustOptimizer.zip'
           $portable = Join-Path $env:RUNNER_TEMP 'portable'
           Expand-Archive -LiteralPath $zip -DestinationPath $portable
-          foreach ($name in 'Rust Optimizer.exe','Ethernet.ps1','README.md') {
+          $expected = @('Rust Optimizer.exe','Ethernet.ps1','README.md')
+          if ([version]$version -ge [version]'3.5.2') { $expected += @('LICENSE','PRIVACY.md') }
+          foreach ($name in $expected) {
             $source = Join-Path $portable $name
             $installed = Join-Path (Split-Path $program) $name
             if ((Get-FileHash $source).Hash -ne (Get-FileHash $installed).Hash) { throw "Installed $name differs from portable release" }

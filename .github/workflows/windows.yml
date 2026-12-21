@@ -1,0 +1,184 @@
+name: Windows build and signing
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Request three manual SignPath approvals and prepare a signed draft
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_ROLL_FORWARD: Major
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, test and verify the MSI contents
+        run: .\Build.ps1 -Test -Package
+      - name: Check release bundle and signing safeguards
+        run: |
+          .\Publish.ps1
+          foreach ($name in 'Ethernet.ps1','Rust Optimizer.exe','dist\RustOptimizer.msi') {
+            try { & '.\signpath\Check.ps1' -Files $name }
+            catch {
+              if ($_.Exception.Message -like '*Status NotSigned.*') { continue }
+              throw
+            }
+            throw "Unsigned file passed the signature check for $name"
+          }
+      - name: Save unsigned test build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-test-build-${{ github.run_attempt }}
+          path: |
+            dist/RustOptimizer.msi
+            dist/RustOptimizer.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.sign && github.ref == 'refs/heads/main' && github.repository == 'Plokasmo/rust-optimizer'
+    runs-on: windows-latest
+    environment: signpath
+    timeout-minutes: 210
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.manifest.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-tags: true
+          fetch-depth: 0
+      - name: Require signing setup and an unused version
+        id: manifest
+        env:
+          ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        run: |
+          if (!$env:ORG -or $env:HAS_TOKEN -ne 'true') { throw 'Configure the signpath environment first. See PUBLISH.md.' }
+          $version = [version]([xml](Get-Content 'app.manifest' -Raw)).assembly.assemblyIdentity.version
+          foreach ($tag in git tag --list) {
+            if ($tag -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]$version.ToString(3)) {
+              throw "Use a version higher than $tag"
+            }
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$($version.ToString(3))" >> $env:GITHUB_OUTPUT
+      - name: Upload helper for signing
+        id: helper
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-helper-${{ github.run_attempt }}
+          path: 'Ethernet.ps1'
+          if-no-files-found: error
+          retention-days: 7
+      - name: Request helper signature
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'rust-optimizer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: helper
+          github-artifact-id: ${{ steps.helper.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: obj/signed-helper
+      - name: Build and test with the signed script
+        run: .\Build.ps1 -Test -UseSignedHelper
+      - name: Upload app for signing
+        id: app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-app-${{ github.run_attempt }}
+          path: 'Rust Optimizer.exe'
+          if-no-files-found: error
+          retention-days: 7
+      - name: Request app signature
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'rust-optimizer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: obj/signed-app
+          parameters: |
+            version: "${{ steps.manifest.outputs.version }}"
+      - name: Package the signed app
+        run: .\Package.ps1 -Stage Installer
+      - name: Upload installer for signing
+        id: installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-installer-${{ github.run_attempt }}
+          path: 'dist/RustOptimizer.msi'
+          if-no-files-found: error
+          retention-days: 7
+      - name: Request installer signature
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'rust-optimizer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: obj/signed-installer
+      - name: Verify signed MSI and compute final checksums
+        run: .\Package.ps1 -Stage Finish
+      - name: Save checked release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-release-${{ github.run_attempt }}
+          path: |
+            dist/RustOptimizer.msi
+            dist/RustOptimizer.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  draft:
+    needs: sign
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-release-${{ github.run_attempt }}
+          path: dist
+      - name: Create a draft for maintainer review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.sign.outputs.tag }}
+        run: |
+          if ($env:TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid release tag' }
+          $signature = Get-AuthenticodeSignature -LiteralPath 'dist\RustOptimizer.msi'
+          if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) { throw 'Invalid release signature' }
+          $notes = "Install RustOptimizer.msi or extract RustOptimizer.zip. Signed by $($signature.SignerCertificate.Subject). [Code signing policy](https://github.com/Plokasmo/rust-optimizer/blob/main/SIGNING.md)"
+          gh release create $env:TAG --draft --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'RUST OPTIMIZER' --notes $notes dist/RustOptimizer.msi dist/RustOptimizer.zip dist/SHA256SUMS.txt

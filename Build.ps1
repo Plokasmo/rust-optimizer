@@ -1,4 +1,4 @@
-param([switch]$Test,[switch]$Package,[string]$SignThumbprint)
+param([switch]$Test,[switch]$Package,[string]$SignThumbprint,[switch]$UseSignedHelper)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 # The manifest is the single source for assembly, installer and GitHub release versions.
@@ -16,7 +16,17 @@ function Set-ReleaseSignature([string]$Path) {
     $signed = Set-AuthenticodeSignature -FilePath $Path -Certificate $cert -HashAlgorithm SHA256 -TimestampServer 'http://timestamp.digicert.com'
     if ($signed.Status -ne 'Valid' -or !$signed.TimeStamperCertificate) {throw "Unable to sign and timestamp $Path."}
 }
-Copy-Item -LiteralPath 'Ethernet.ps1' -Destination 'obj\Ethernet.ps1' -Force
+if ($UseSignedHelper) {
+    if ($SignThumbprint -or $Package) {throw 'Use the separate packaging stage for SignPath.'}
+    $scriptFile = 'obj\signed-helper\Ethernet.ps1'
+    & '.\signpath\Check.ps1' -Files $scriptFile
+    $original = (Get-Content 'Ethernet.ps1' -Encoding UTF8 -Raw).Replace([string][char]13,'').TrimEnd()
+    $returned = (Get-Content $scriptFile -Encoding UTF8 -Raw).Replace([string][char]13,'') -split '(?m)^# SIG # Begin signature block$',2
+    if ($returned.Count -ne 2 -or $returned[0].TrimEnd() -cne $original) {throw 'Signed helper differs from the reviewed source.'}
+} else {
+    $scriptFile = 'Ethernet.ps1'
+}
+Copy-Item -LiteralPath $scriptFile -Destination 'obj\Ethernet.ps1' -Force
 Set-ReleaseSignature 'obj\Ethernet.ps1'
 $helperHash = (Get-FileHash -LiteralPath 'obj\Ethernet.ps1' -Algorithm SHA256).Hash
 @"
@@ -25,6 +35,7 @@ using System.Reflection;
 [assembly: AssemblyTitle("$product")]
 [assembly: AssemblyProduct("$product")]
 [assembly: AssemblyCompany("Plokasmo")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Plokasmo")]
 [assembly: AssemblyVersion("$version")]
 [assembly: AssemblyFileVersion("$version")]
 namespace RustV3 {
@@ -68,19 +79,6 @@ if ($Test) {
     if ($LASTEXITCODE) {throw 'Checks failed.'}
 }
 if ($Package) {
-    New-Item -ItemType Directory -Path 'dist' -Force | Out-Null
-    if (!(Test-Path -LiteralPath 'obj\tools\wix.exe')) {
-        $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
-        $env:DOTNET_GENERATE_ASPNET_CERTIFICATE='false'
-        dotnet tool install wix --tool-path obj\tools --version 4.0.6 --source https://api.nuget.org/v3/index.json
-        if ($LASTEXITCODE) {throw 'WiX installation failed.'}
-    }
-    & '.\obj\tools\wix.exe' build Installer.wxs -arch x64 -d "AppVersion=$number" -intermediateFolder obj\wix -pdbtype none -o dist\RustOptimizer.msi
-    if ($LASTEXITCODE) {throw 'MSI build failed.'}
-    Set-ReleaseSignature 'dist\RustOptimizer.msi'
-    Compress-Archive -LiteralPath $exe,'obj\Ethernet.ps1','README.md' -DestinationPath 'dist\RustOptimizer.zip' -Force
-    $assets = @('RustOptimizer.msi','RustOptimizer.zip')
-    $assets | ForEach-Object { (Get-FileHash -LiteralPath "dist\$_").Hash.ToLowerInvariant()+'  '+$_ } | Set-Content -LiteralPath 'dist\SHA256SUMS.txt' -Encoding ASCII
-    Write-Output "Packaged $product $number in dist"
+    & '.\Package.ps1' -SignThumbprint $SignThumbprint
     & '.\Publish.ps1' -Prepare
 }

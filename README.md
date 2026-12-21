@@ -2,13 +2,19 @@
 
 Graphics profiles, benchmarks, Steam settings and a wipe calendar for the Steam version of Rust on Windows x64. Requires .NET Framework 4.8.
 
+[Download the latest release](https://github.com/Plokasmo/rust-optimizer/releases/latest) · [MIT license](LICENSE) · [Privacy policy](PRIVACY.md) · [Report a security issue](https://github.com/Plokasmo/rust-optimizer/security/advisories/new)
+
+## Code signing policy
+
+The initial releases through v3.5.1 are unsigned. The project is preparing for SignPath Foundation review. No signing approval is implied. Check the [code signing policy](https://github.com/Plokasmo/rust-optimizer/blob/main/SIGNING.md) for the maintainer, release controls and how to verify downloads.
+
 ## Get started
 
 1. Close any earlier copy. Use **RustOptimizer.msi** for a per-user installation, then search Start for **RUST OPTIMIZER**. For a portable copy, extract all of **RustOptimizer.zip** and open **Rust Optimizer.exe**. Keep the included Ethernet.ps1 file beside it.
 2. Launch Rust once and close it. Open **Quick start** with F1 to select the suggested profile and review settings. **Native** keeps the display's usual size. **Optimize & play** backs up changed settings, saves the profile and opens Rust. With Rust running, use **Queue after exit** and leave this app open.
 3. Use **Backups** to undo game settings. **PC & Steam → Restore all** handles the separate system and Steam changes. Restore any changes you want to undo before uninstalling.
 
-Close any earlier version before opening this one. Releases share `%LOCALAPPDATA%\RustOptimizerV2` so your preferences, benchmark results and restore backups stay available without a migration.
+Releases share `%LOCALAPPDATA%\RustOptimizerV2` to preserve preferences and backups. To uninstall, close the optimizer and use **Windows Settings → Apps → Installed apps → RUST OPTIMIZER → Uninstall**. For a portable copy, delete the extracted folder. Personal data stays on this PC. See [the privacy policy](PRIVACY.md) for storage and removal instructions.
 
 ## Updates, logs and Windows protection
 

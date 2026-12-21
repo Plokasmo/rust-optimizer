@@ -1,0 +1,7 @@
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <msi-file path="RustOptimizer.msi" subject="RUST OPTIMIZER" author="Plokasmo">
+      <authenticode-sign />
+    </msi-file>
+  </zip-file>
+</artifact-configuration>
