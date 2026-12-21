@@ -16,6 +16,8 @@ Network destinations see your source IP address and may log request times. Web r
 
 ## Data on this PC
 
+Crosshair designs and key assignments stay in `%LOCALAPPDATA%\RustOptimizerV2\crosshairs.json`. With the overlay enabled, the optimizer checks the foreground window to identify Rust. It checks the current state of the assigned buttons while Rust is focused, or just the aim button while you hover over the preview. It records no keystrokes or screen images. The crosshair draws in a separate window without reading game memory. Crosshair settings are separate from shared graphics profiles.
+
 - The app reads hardware and display information, running processes, network adapters, game settings and relevant Steam account entries to provide its features. Changes use the controls described in the [user guide](README.md).
 - Preferences, the last selected benchmark address, benchmark results, downloaded installers and restore data are stored under `%LOCALAPPDATA%\RustOptimizerV2`. Backups can include your existing game settings, Steam account identifiers and private launch options. Never post that folder publicly.
 - Saved profiles live in `%LOCALAPPDATA%\RustOptimizerV2\Profiles`. Export writes a plain-text JSON file to the location you choose. It contains the profile name, notes, preset, graphics, display and command choices. The app excludes local paths, account details, server history, system changes and backups. Check your notes and name before sharing. Delete exported copies separately.

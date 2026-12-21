@@ -521,6 +521,97 @@ internal partial class Optimizer {
         Tests.Check(ProfileFile.List(home,out skipped).Count==2 && skipped==1,"profile library isolates damaged files");
         foreach(var path in Directory.GetFiles(ProfileFile.Folder(home))) File.Delete(path);
     }
+    internal void CheckSightPage() {
+        RenderTest("Crosshair.png",1060,854,6);
+        SightTab(true);RenderTest("Crosshair-advanced.png",910,830,6);SightTab(false);
+        Tests.Check(sights.Valid() && !sights.Enabled && sights.AimMode==0 && sights.Aim==2 && !sightClock.IsEnabled,
+            "crosshair defaults to preview with right mouse hold and no global polling");
+        ToggleSight();FlushSight();
+        Tests.Check(CrosshairSet.Load(SightFile).Enabled && (string)sightEnable.Content=="Disable overlay","overlay opt-in survives a restart");
+        sightInput.Paused=true;ToggleSight();
+        Tests.Check(!sights.Enabled && !sightInput.Paused && !sightClock.IsEnabled,"overlay can be disabled while paused");
+        var input=new SightInput();
+        var down=new HashSet<int>();
+        Func<bool> show=()=>input.Sample(sights,down.Contains,false);
+        bool normal=show();down.Add(2);
+        Tests.Check(normal && !show() && !show(),"aim hold hides the crosshair for the entire press");
+        down.Clear();Tests.Check(show(),"aim release brings the crosshair back");
+        aimMode.SelectedIndex=1;BindSight(0,5);
+        show();down.Add(5);bool first=show();bool held=show();down.Clear();
+        Tests.Check(!first && !held && !show(),"toggle aim stays hidden after releasing a rebound mouse button");
+        down.Add(5);Tests.Check(show(),"toggle aim switches back on second press");
+        down.Clear();show();down.Add(5);show();input.Unfocus();down.Clear();
+        Tests.Check(show(),"aim latch clears when Rust loses focus");
+        aimMode.SelectedIndex=2;down.Add(5);Tests.Check(show(),"aim hiding can be disabled");
+        BindSight(1,sights.Next);
+        Tests.Check(sights.Toggle==119 && sights.KeysValid(),"crosshair key conflicts leave old shortcut intact");
+        down.Clear();show();down.Add(119);
+        Tests.Check(!show() && !show(),"crosshair visibility shortcut latches only once per press");
+        down.Clear();show();down.Add(119);Tests.Check(show(),"crosshair toggle restores visibility");
+        down.Clear();down.Add(sights.Next);show();show();
+        Tests.Check(sights.Index==1,"preset cycle only advances one step for a held key");
+        input.Unfocus();show();Tests.Check(sights.Index==1,"preset cycle ignores held keys on focus return");
+        down.Clear();
+        for(int i=0;i<CrosshairSet.Standard;i++) {
+            PickSight(i);var visual=new DrawingVisual();
+            using(var dc=visual.RenderOpen()) sights.Current.Draw(dc,new Point(80,80),1);
+            var bitmap=new RenderTargetBitmap(160,160,96,96,PixelFormats.Pbgra32);
+            bitmap.Render(visual);var pixels=new byte[160*160*4];bitmap.CopyPixels(pixels,640,0);
+            Tests.Check(pixels.Any(b=>b!=0) && !visual.ContentBounds.IsEmpty && new Rect(0,0,160,160).Contains(visual.ContentBounds),
+                "crosshair renders "+sights.Current.Name);
+        }
+        PickSight(2);sightHex.Text="#12ABEF";sightSliders[1].Value=11;
+        sightName.Text="Scout";SaveSightCopy();sightSliders[1].Value=9;
+        sightName.Text="Scout";SaveSightCopy();
+        Tests.Check(sights.Designs.Count==13 && sights.Designs[2].Gap==11 && sights.Current.Gap==9 && sights.Current.Hex=="12ABEF",
+            "crosshair copy is independent and duplicate names are rejected");
+        sightName.Text="Scout 2";SaveSightCopy();
+        sights.OnlySaved=true;sights.Step(1);
+        Tests.Check(sights.Current.Name=="Scout","preset cycle wraps within saved designs");
+        sights.Step(-1);Tests.Check(sights.Current.Name=="Scout 2","preset cycle wraps backwards");
+        BindSight(1,0);sightSliders[6].Value=7;FlushSight();
+        var restored=CrosshairSet.Load(SightFile);
+        Tests.Check(restored.Valid() && restored.Current.Name=="Scout 2" && restored.Toggle==0 && restored.X==7 && restored.OnlySaved,
+            "crosshair settings survive restart including a disabled shortcut");
+        sightWindow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Tests.Check(Flags().EndsWith("-window-mode borderless") && PlayFlags(true).Contains("-window-mode borderless"),
+            "borderless is opt-in and applies to both launch paths");
+        sights.Remove();sights.Step(1);sights.Remove();
+        Tests.Check(sights.Index==2 && !sights.OnlySaved,"crosshair delete returns to its source preset");
+        var drawing=Reticle.Default(0);
+        drawing.Name="Compass";drawing.Shape=12;drawing.Pixels=PixelPad.Empty;drawing.Weight=1;
+        var pad=new PixelPad(drawing,()=>{});
+        Tests.Check(!drawing.Valid,"crosshair pixel editor rejects a blank drawing");
+        pad.MirrorX=pad.MirrorY=true;
+        pad.Stroke(8,8,true,true);pad.Stroke(12,8,true,false);
+        Tests.Check(drawing.Valid && drawing.Pixels.Count(b=>b=='1')==20,"crosshair pixel editor mirrors both axes and fills skipped drag positions");
+        pad.Stroke(8,8,false,true);
+        Tests.Check(drawing.Pixels.Count(b=>b=='1')==16,"crosshair eraser respects symmetry");
+        pad.Undo();pad.Stroke(8,8,true,true);pad.Stroke(8,12,true,false);pad.Stroke(15,15,true,true);
+        var pattern=drawing.Pixels;pad.Clear();pad.Undo();
+        Tests.Check(pattern==drawing.Pixels && pattern[480]=='1',"crosshair undo restores a cleared drawing including the center");
+        new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
+        var dialog=PixelDialog(drawing.Copy());
+        RenderUi((FrameworkElement)dialog.Content,"Crosshair-pixels.png",666,550);
+        dialog.Close();
+        sights.Add(drawing.Name,drawing);SyncSight();MarkSight();FlushSight();
+        Tests.Check(CrosshairSet.Load(SightFile).Current.Pixels==pattern && sightSliders[2].Maximum==3 && !sightSliders[0].IsEnabled,
+            "crosshair custom pixels save, reopen and show pixel-specific controls");
+        sights.Reset();sights.Remove();SyncSight();
+        Tests.Check(sights.Index==0 && sights.Valid() && sightSliders[2].Maximum==8,"crosshair reset and delete work for freehand designs");
+        Tests.Check(CrosshairOverlay.Center(-1920,200,1920,1080,7,-4)==new Point(-953,736),"overlay centers on the game client on a second monitor");
+        using(var probe=new CrosshairOverlay()) {
+            probe.Prepare();
+            Tests.Check(probe.SafeWindow,"overlay creates a click-through non-activating Windows surface");
+            probe.Present(sights.Current,new Point(-30000,-30000));
+            Tests.Check(probe.SafeWindow,"overlay still passes input through when shown offscreen");
+            probe.Hide();
+            probe.Present(sights.Current,new Point(-30000,-30000));
+            Tests.Check(probe.SafeWindow,"overlay remains click-through after hiding for ADS and reappearing");
+            probe.Hide();
+        }
+        FlushSight();File.Delete(SightFile);sights=new CrosshairSet();SyncSight();Refresh();
+    }
     internal void RenderTest(string file,int width,int height,int target=0,int preset=-1) {
         timer.Stop();
         if(preset>=0) Select(preset);
@@ -1056,6 +1147,7 @@ internal static class Tests {
                 "stable window title with internal assembly version "+version);
             Check(new[]{"Guide","Logs","Updates"}.All(n=>((Button)preview.win.FindName(n)).IsEnabled),"quick start, log folder and updates accessible on the home page");
             preview.RenderTest("Preview.png",1060,854);
+            preview.CheckSightPage();
             preview.RenderTest("Commands.png",1060,854,1);
             preview.RenderTest("System.png",1060,854,2);
             preview.RenderTest("Bench.png",1060,854,3);

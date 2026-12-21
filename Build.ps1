@@ -70,6 +70,7 @@ $common += @('Comparison.cs','RustConsole.cs','AutoBench.cs','WindowsOptions.cs'
 $common += @('Ethernet.cs','LinkBenchmark.cs','ServerTarget.cs','/r:System.Runtime.Serialization.dll','Activity.cs','Updates.cs')
 $common += @('WipeBoard.cs','WipeDay.cs','obj\Release.g.cs')
 $common += @('CustomProfiles.cs','ProfileEditor.cs','/r:System.Xml.Linq.dll')
+$common += @('Crosshair.cs','CrosshairOverlay.cs','CrosshairPage.cs','PixelEditor.cs')
 & $compiler '/target:winexe' "/out:$exe" @common
 if ($LASTEXITCODE) {throw 'App compilation failed.'}
 Set-ReleaseSignature $exe

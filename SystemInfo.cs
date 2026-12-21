@@ -55,10 +55,10 @@ internal class Game {
             return Directory.Exists(dir) && Directory.EnumerateFiles(dir,pattern).Any();
         } catch {return false;}
     }
-    public static string Flags(int width,int height) {
+    public static string Flags(int width,int height,bool borderless=false) {
         if(width<640 || width>16384 || height<480 || height>8640)
             throw new ArgumentException("Enter a width from 640 to 16384 and a height from 480 to 8640.");
-        return "-screen-width "+width+" -screen-height "+height+" -screen-fullscreen 1 -window-mode exclusive";
+        return "-screen-width "+width+" -screen-height "+height+" -screen-fullscreen 1 -window-mode "+(borderless?"borderless":"exclusive");
     }
 }
 

@@ -1,6 +1,6 @@
 # RUST OPTIMIZER
 
-Graphics profiles, benchmarks, Steam settings and a wipe calendar for the Steam version of Rust on Windows x64. Requires .NET Framework 4.8.
+Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe calendar for the Steam version of Rust on Windows x64. Requires .NET Framework 4.8.
 
 [Download the latest release](https://github.com/Plokasmo/rust-optimizer/releases/latest) · [MIT license](LICENSE) · [Privacy policy](PRIVACY.md) · [Report a security issue](https://github.com/Plokasmo/rust-optimizer/security/advisories/new)
 
@@ -24,6 +24,22 @@ Releases share `%LOCALAPPDATA%\RustOptimizerV2` to preserve preferences and back
 4. Choose **Save & select** or **Select profile** to preview it on the main screen. Review the changes before saving to Rust or queuing them for exit. Steam launch options still require a separate confirmation in **PC & Steam**. Selecting a built-in preset brings back your previous display and command choices. The automatic benchmark compares the four built-in presets.
 
 To share a draft, check your name and notes for private information and choose **Export…**. Send just the resulting JSON file. Your friend can choose **Import JSON…**, review and edit it, then save an independent copy. Duplicate names receive a number. The importer accepts RUST OPTIMIZER profiles up to 32 KB with recognized settings and built-in switches. Importing alone leaves Rust, Steam and Windows unchanged.
+
+## Crosshair
+
+1. Pick one of 12 shapes or choose **Draw custom**. Drag to paint and right-drag to erase on the 31 × 31 grid. Use the mirror controls for symmetry. With the grid focused, arrow keys move the cursor, Space switches a pixel on or off, and Ctrl+Z undoes a stroke.
+2. Adjust the color, opacity, outline and shape controls under **Design**. The scene and zoom buttons affect the preview only. Changes save locally to the selected design. Enter a name and choose **Save copy** for a separate variation. You can keep up to 32 personal designs alongside the 12 editable presets.
+3. Try the aim button over the preview. Select **Enable overlay** to use it while Rust is in front. Keep the optimizer open. **Disable overlay** switches it off completely. It starts disabled on a new installation.
+
+| Default | Action |
+|---|---|
+| Hold right mouse | Hide the crosshair until you release the button |
+| F8 | Hide or show the overlay for this session |
+| F7 / F9 | Previous or next preset |
+
+**Advanced** lets you change the buttons, disable individual shortcuts, cycle only saved designs, offset the center by up to 50 pixels per axis and switch aim hiding between **Hold**, **Toggle** and **Never**. Toggle mode resets when Rust loses focus. Hiding follows the assigned input, so it also responds to that button outside aiming. The optimizer does not read the game's aiming state. Choose unused shortcuts because Rust still receives these keys.
+
+The overlay is a separate click-through Windows window. It hides when you switch apps or run the automatic FPS test. Check your server's rules before using overlays. Exclusive fullscreen can cover the crosshair. You can choose [borderless launch mode](https://docs.unity.com/en-us/engine/6000.0/manual/unity-editor/command-line-arguments/player) under **Advanced** for launches from the optimizer. Borderless may affect stretched resolutions. Saved Steam launch options still require a separate review in **PC & Steam**.
 
 ## Updates, logs and Windows protection
 

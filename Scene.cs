@@ -17,6 +17,33 @@ internal static class Scene {
         dc.DrawGeometry(null,pen,Geometry.Parse("M-17,120 L-4,38 -6,8 -3,1 0,9 3,1 6,8 4,38 17,120 M-6,9 H6 M-5,17 L-22,24 H22 L5,17 M-4,31 L-25,38 H25 L4,31 M-5,11 L5,23 -4,37 7,53 -10,73 13,94 -16,115 M5,11 L-5,23 4,37 -7,53 10,73 -13,94 16,115 M-7,53 H7 M-10,73 H10 M-13,94 H13 M-22,24 V29 M22,24 V29 M-25,38 V43 M25,38 V43"));
         dc.Pop(); dc.Pop();
     }
+    public static Brush Range(bool night) {
+        var g=new DrawingGroup();var random=new Random(412);
+        using(var dc=g.Open()) {
+            dc.DrawRectangle(Fade(night?"122234":"849EAA",night?"B15639":"EAD6AB",90),null,new Rect(0,0,500,200));
+            dc.DrawEllipse(Ink(night?"FFFF7445":"FFFFECCA"),null,new Point(349,81),25,25);
+            Fill(dc,Ink(night?"50323D":"AB9E85"),"M0,82 L32,72 66,80 140,49 168,68 194,64 226,80 255,74 319,95 388,67 459,87 500,75 V200 H0Z");
+            Fill(dc,Ink(night?"362B34":"737F73"),"M0,84 L140,109 186,92 255,116 338,98 389,101 500,70 V200 H0Z");
+            var ink=Ink(night?"231F29":"454E47");
+            var wire=new Pen(ink,.8);
+            dc.DrawGeometry(null,wire,Geometry.Parse("M0,14 Q31,43 94,47 Q280,87 414,33 Q459,46 500,41 M0,6 Q36,35 94,40 Q270,78 414,26 Q456,40 500,35"));
+            Tower(dc,94,34,.78,ink);Tower(dc,414,21,.85,ink);
+            for(int i=0;i<82;i++) {
+                double x=random.Next(501),y=141+Math.Sin(x/40)*9;
+                double size=6+random.Next(30);
+                dc.PushTransform(new TranslateTransform(x,y));
+                dc.PushTransform(new ScaleTransform(size/45,size/45));
+                Fill(dc,ink,"M0,-45 L-7,-23 -4,-26 -10,-11 -5,-14 -14,0 H14 L6,-14 10,-11 4,-26 7,-23 Z");
+                dc.Pop();dc.Pop();
+            }
+            Fill(dc,ink,"M0,125 L85,132 206,122 315,140 425,123 500,105 V200 H0Z");
+            Fill(dc,Ink(night?"16171B":"323932"),"M0,137 L81,160 118,134 V107 H125 V92 H137 V102 H163 V145 L274,159 349,148 V120 H373 V113 H382 V136 L500,121 V200 H0Z");
+            dc.DrawRectangle(Ink(night?"FC7739":"CBA15D"),null,new Rect(133,111,12,4));
+            dc.DrawRectangle(Fade("00111418","CD111418",90),null,new Rect(0,135,500,65));
+        }
+        var result=new DrawingBrush(g){Stretch=Stretch.UniformToFill,ViewboxUnits=BrushMappingMode.Absolute,Viewbox=new Rect(0,0,500,200)};
+        result.Freeze();return result;
+    }
     public static ImageSource Draw() {
         var g=new DrawingGroup(); var r=new Random(1224);
         using(var dc=g.Open()) {

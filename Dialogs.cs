@@ -9,7 +9,7 @@ using System.Windows.Media;
 
 namespace RustV3 {
 internal partial class Optimizer {
-    Window Dialog(string title,string note,out StackPanel list,string confirm=null) {
+    Window Dialog(string title,string note,out StackPanel list,string confirm=null,Action<Button> configure=null) {
         var dialog=new Window {Owner=win,Title=title,WindowStartupLocation=WindowStartupLocation.CenterOwner,
             Width=650,Height=Math.Min(635,win.ActualHeight),MinWidth=480,MinHeight=300,
             Background=ColorOf("18191D"),Foreground=Brushes.White,FontFamily=win.FontFamily,FontSize=14,
@@ -23,6 +23,7 @@ internal partial class Optimizer {
         if(confirm!=null) {
             done.Content="Cancel";
             var accept=ActionButton(confirm,()=>dialog.DialogResult=true,"Primary");
+            if(configure!=null) configure(accept);
             footer=Strip(done,accept);
             footer.Margin=done.Margin;
             done.Margin=new Thickness(0);

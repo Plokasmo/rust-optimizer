@@ -319,7 +319,7 @@ internal partial class Optimizer {
     int Width {get{return Limit(W.Text,16384,0);}}
     int Height {get{return Limit(H.Text,8640,0);}}
     bool Valid {get{return Width>=640 && Height>=480;}}
-    string Flags() {return Game.Flags(Width,Height);}
+    string Flags() {return Game.Flags(Width,Height,sights!=null && sights.Borderless);}
     bool supportsDlss;
     string fsrStatus;
     bool Dlss {get{return upscale==0 && supportsDlss;}}
@@ -358,7 +358,7 @@ internal partial class Optimizer {
         bool listed=display.Supported(Width,Height);
         bool stretch=Valid && Width*3==Height*4;
         string ratio=stretch?"4:3":(Width*9==Height*16?"16:9":"Custom");
-        T("ModeInfo").Text=!Valid?"Width must be 640–16384 px and height 480–8640 px.":ratio+(listed?"  ·  Listed by Windows  ·  Fullscreen":"  ·  Unlisted mode. Rust may fall back to another size.");
+        T("ModeInfo").Text=!Valid?"Width must be 640–16384 px and height 480–8640 px.":ratio+(sights!=null && sights.Borderless?"  ·  Borderless  ·  May use the desktop resolution":listed?"  ·  Listed by Windows  ·  Fullscreen":"  ·  Unlisted mode. Rust may fall back to another size.");
         T("ModeInfo").Foreground=listed && Valid?Soft:ColorOf("FFBF77");
         T("ScaleInfo").Text=!Valid?"Correct both dimensions to enable launch.":stretch?"Launch here for 4:3. Enable GPU scaling and select "+(hw.Rtx?"Full-screen in NVIDIA Control Panel.":hw.Gpu.Contains("Radeon")?"Full panel in AMD Software.":"Full panel (AMD) or Full-screen (NVIDIA)."):
             "Save this size in PC & Steam to use it every time you play.";
@@ -409,6 +409,7 @@ internal partial class Optimizer {
         string lead="",body="";bool warn=false;
         if(queued) {lead=commandsOnly?"Commands queued":custom==null?ProfileName+" queued":"Custom profile queued";body="Keep the optimizer open. Changes will be saved after Rust exits and loaded on the next launch.";warn=true;}
         else if(page==5) {lead="Wipe day";body="Wipe times use your PC clock. Check update delays with the server owner. A join request cannot reserve a slot.";}
+        else if(page==6) {lead="Crosshair";body="Keep the optimizer open. For overlay visibility, use borderless mode. Check your server’s rules before playing.";}
         else if(store==null) {lead="Find Rust";body=error;warn=true;}
         else if(!CapValid) {lead="Check auto commands";body="Enter a cap between 30 and 240 FPS or pick another limit.";warn=true;}
         else if(active) {lead="Rust is running";body="Queued settings wait for the next launch. Use Copy for F1 under Auto commands to try live changes.";warn=true;}
