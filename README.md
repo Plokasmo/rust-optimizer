@@ -6,7 +6,7 @@ Compare four graphics profiles in **Rust**, see how each affects average FPS and
 
 **[Download the Windows installer](https://github.com/Plokasmo/rust-optimizer/releases/latest/download/RustOptimizer.msi)** &nbsp; · &nbsp; [Portable ZIP](https://github.com/Plokasmo/rust-optimizer/releases/latest/download/RustOptimizer.zip) &nbsp; · &nbsp; [Release notes and checksums](https://github.com/Plokasmo/rust-optimizer/releases/latest)
 
-> **Which version am I getting?** The public download is [v3.5.1](https://github.com/Plokasmo/rust-optimizer/releases/tag/v3.5.1), an unsigned build. The screenshots below show the development build with sample settings. Custom profiles, the crosshair editor and the error viewer are on `main` and await release.
+> Check the [latest release](https://github.com/Plokasmo/rust-optimizer/releases/latest) for the download version. Binds, custom profiles, Crosshair and the error viewer require **v3.5.2** or later. Builds through v3.5.2 are unsigned. The screenshots use sample settings.
 
 ![RUST OPTIMIZER showing the Balanced profile, native resolution, hardware suggestion and seven settings ready for review](docs/game-profile.png)
 
@@ -31,7 +31,15 @@ All four use 100% render scale. The hardware scan suggests a starting point. For
 
 [Benchmark guide](GUIDE.md#automatic-four-profile-benchmark) · [4:3 stretched and native resolution](GUIDE.md#resolution-and-stretching) · [Steam options](GUIDE.md#pc--steam) · [Ethernet tests](GUIDE.md#ethernet-latency) · [Wipe day](GUIDE.md#wipe-day)
 
-## In development
+## Binds and the F1 terminal
+
+Pick an action, choose a key and check what it would replace. **Find free key** suggests an unused key. **Saved keys** lets you search your existing shortcuts.
+
+![Binds tab showing a bandage shortcut, a conflict with hover loot and the F1 command preview](docs/binds.png)
+
+Try `bind h bandage 2` or `bind p tc` in the optimizer. **Enter** previews the Rust command. With Rust closed, **Save bind** backs up your file. In game, **Send to F1** asks before sending the command. See the [shortcut guide](GUIDE.md#binds-and-f1) for the complete list, live input and undo.
+
+## Profiles and crosshairs
 
 **[Shareable profiles](GUIDE.md#my-profiles)** let you edit a preset, add notes and export a JSON file. Your friend can inspect the changes before saving a copy.
 
@@ -48,8 +56,8 @@ The maintainer tested the overlay in Rust. Display modes and server rules vary. 
 
 ## Get help
 
-- **[Read the full guide](GUIDE.md)** for setup, recovery and troubleshooting. The [v3.5.1 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.1/README.md) matches the public download.
-- **Open logs** or **Ctrl+L** opens local reports. In the development build, **Ctrl+E** shows recent errors with suggested next steps. [View an example](docs/errors.png) generated with test failures.
+- **[Read the full guide](GUIDE.md)** for setup, recovery and troubleshooting. Still on [v3.5.1](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.1/README.md)? Use the guide for that version.
+- **Open logs** or **Ctrl+L** opens local reports. **Ctrl+E** shows recent errors with suggested next steps. [View an example](docs/errors.png) generated with test failures.
 - **[Report a bug](https://github.com/Plokasmo/rust-optimizer/issues/new/choose)** with steps to reproduce it. Review any copied report for private information. Keep account details, full logs and backups out of public issues.
 - **[Report security concerns privately](https://github.com/Plokasmo/rust-optimizer/security/advisories/new)**. See the [security policy](SECURITY.md) and [privacy policy](PRIVACY.md).
 

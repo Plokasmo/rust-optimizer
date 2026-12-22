@@ -103,7 +103,7 @@ internal static partial class Tests {
 internal partial class Optimizer {
     // Generate the README images from the real controls using only a test config
     // and fixed demonstration hardware. Never publish the normal local previews.
-    internal void CheckDiagnosticsPage() {
+    internal void CheckDiagnosticsPage(string fixture) {
         timer.Stop();
         new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
         string folder=Path.Combine(home,"demo-logs");
@@ -157,7 +157,8 @@ internal partial class Optimizer {
             ShowHardware();DetectUpscaling();SetMode(0);
             RenderTest("obj/Docs-profile.png",1060,854,0,2);
             RenderTest("obj/Docs-crosshair.png",1060,854,6);
-            Tests.Check(nav.All(b=>b.ActualWidth>0) && !sights.Enabled,"documentation previews render seven tabs without enabling the overlay");
+            CheckBindsPage(fixture);
+            Tests.Check(nav.Length==8 && nav.All(b=>b.ActualWidth>0) && !sights.Enabled,"documentation previews render eight tabs without enabling the overlay");
         } finally {
             hw=actualHardware;display=actualDisplay;tuning=previous;cfg=previousCfg;
             ShowHardware();DetectUpscaling();SetMode(0);Navigate(0);

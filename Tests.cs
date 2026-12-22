@@ -1139,6 +1139,7 @@ internal static partial class Tests {
             Directory.CreateDirectory(root);
             CheckUpdatesAndLogs(root);
             CheckDiagnostics(root);
+            CheckBindings(root);
             CheckSightFiles(root);
             CheckJoinPlan();CheckCommands();CheckPower(root);CheckBench(root);CheckComparison(root);CheckPcOptions(root);CheckBatch(root);CheckEthernet(root);CheckLinkBenchmark(root);
             string real=Game.Locate("");
@@ -1250,7 +1251,7 @@ internal static partial class Tests {
             File.WriteAllText(fixture,sample);
             File.WriteAllLines(Path.Combine(root,"preferences.txt"),new[]{fixture,"2","0","1440","1080","0"});
             var profileUi=new Optimizer(root,()=>false);
-            profileUi.CheckDiagnosticsPage();
+            profileUi.CheckDiagnosticsPage(fixture);
             profileUi.CheckProfiles(fixture);
             File.WriteAllLines(Path.Combine(root,"preferences.txt"),new[]{fixture,"2","0","1440","1080","0"});
             var ui=new Optimizer(root,()=>FakeRunning,p=>Arguments=p.Arguments);

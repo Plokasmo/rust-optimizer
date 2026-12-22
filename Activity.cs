@@ -100,6 +100,10 @@ internal static class Activity {
     internal static void Warn(string text) {lock(Gate) if(Folder!=null) Line(DateTime.UtcNow,"WARN",text??"");}
 
     static string[] Explain(string area,Exception cause) {
+        if(area=="Send to F1")
+            return new[]{"The F1 command could not be confirmed.","Check the game console before retrying. Close menus and chat, then start with F1 closed."};
+        if(area=="Read binds" || area=="Save bind" || area=="Undo bind")
+            return new[]{"Rust key bindings could not be read or changed.","Close Rust, choose the correct client.cfg and reload keys. Keep your key backups."};
         if(area=="Rollback Windows preference" || area=="Restore Windows preference" || area=="Restore Steam options")
             return new[]{"A previous setting could not be restored.","Close Rust, review PC & Steam and retry Restore all. Keep your backups."};
         if(cause is UnauthorizedAccessException || cause is System.Security.SecurityException)

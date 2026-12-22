@@ -23,7 +23,8 @@ Crosshair designs and key assignments stay in `%LOCALAPPDATA%\RustOptimizerV2\cr
 - Saved profiles live in `%LOCALAPPDATA%\RustOptimizerV2\Profiles`. Export writes a plain-text JSON file to the location you choose. It contains the profile name, notes, preset, graphics, display and command choices. The app excludes local paths, account details, server history, system changes and backups. Check your notes and name before sharing. Delete exported copies separately.
 - **Open logs** opens `%LOCALAPPDATA%\Rust Optimizer Logs`. The app removes its own logs older than 30 days at startup. Activity entries include action names, UTC times, app versions and a random session reference.
 - **Errors** shows up to 30 recent reports. Each report can include a reference, the action, exception types, error codes, app methods and suggested recovery steps. The logger omits raw exception messages. Reports stay local. **Copy report** puts one report on the Windows clipboard, where clipboard history or sync may apply. Review it before sharing.
-- Live benchmarking and server joins can temporarily use the clipboard and send game console input. Windows clipboard history or sync may retain text. In-game commands can generate files in Rust’s configuration or diagnostics folders. Exported CSVs go to the location you choose.
+- Live benchmarking, server joins and **Send to F1** can temporarily use the clipboard and send game console input. Windows clipboard history or sync may retain text. In-game commands can generate files in Rust’s configuration or diagnostics folders. Exported CSVs go to the location you choose.
+- **Binds** reads Rust’s `keys.cfg`. Offline edits save a copy under `%LOCALAPPDATA%\RustOptimizerV2\Key backups`. Key files can contain private server commands. Keep these backups private. Use **Undo bind** before deleting them if you want to restore the previous file. Terminal history stays in memory during the session.
 
 ## Removal and questions
 

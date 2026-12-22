@@ -2,7 +2,9 @@
 
 ## SignPath Foundation setup
 
-The maintainer has submitted the application. No certificate, subscription or approval has been granted. The public releases up to v3.5.1 are unsigned. The candidate version in the manifest is reserved for the next release.
+The maintainer has submitted the application. No certificate, subscription or approval has been granted. Builds through v3.5.2 are unsigned.
+
+The one-time [v3.5.2 publication workflow](.github/workflows/release-binds.yml) checks the prepared unsigned draft against the reviewed hashes and successful Windows test runs. A manual run verifies the draft only. The scheduled job can publish during the December 23, 2026 window. To cancel before publication, disable that workflow in Actions. This workflow has no signing credentials.
 
 ### Application record
 

@@ -281,6 +281,7 @@
    <StackPanel Name="PcPage" Visibility="Collapsed"/>
    <StackPanel Name="WipePage" Visibility="Collapsed"/>
    <StackPanel Name="SightPage" Visibility="Collapsed"/>
+   <StackPanel Name="BindPage" Visibility="Collapsed"/>
    </Grid>
    </ScrollViewer>
   </DockPanel>

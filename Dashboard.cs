@@ -12,8 +12,8 @@ internal partial class Optimizer {
     int page;
     Tuning tuning;
     bool commandsOnly;
-    readonly Button[] nav=new Button[7];
-    readonly string[] pages={"Editor","CommandPage","HealthPage","BenchPage","PcPage","WipePage","SightPage"};
+    readonly Button[] nav=new Button[8];
+    readonly string[] pages={"Editor","CommandPage","HealthPage","BenchPage","PcPage","WipePage","SightPage","BindPage"};
     readonly List<Button> switches=new List<Button>();
     readonly Button[] caps=new Button[4];
     Button copyLive,applyCommands;
@@ -65,16 +65,25 @@ internal partial class Optimizer {
         return row;
     }
     void InitPages() {
-        var titles=new[]{"Game profile","Auto commands","System health","Benchmarks","PC & Steam","Wipe day","Crosshair"};
+        var titles=new[]{"Game profile","Auto commands","System health","Benchmarks","PC & Steam","Wipe day","Crosshair","Binds"};
         for(int i=0;i<pages.Length;i++) {
             int target=i;
             var b=ActionButton(titles[i],()=>Navigate(target),"Flat");
-            b.Margin=new Thickness(0,0,15,0);b.Padding=new Thickness(1,2,1,0);
+            b.Margin=new Thickness(0,0,12,0);b.Padding=new Thickness(1,2,1,0);
             b.BorderThickness=new Thickness(0,0,0,3);
             Get<StackPanel>("MenuBar").Children.Add(b);nav[i]=b;
         }
-        BuildCommands();BuildHealth();BuildBench();BuildPcPage();BuildWipes();BuildSightPage();
+        Get<ScrollViewer>("Viewport").SizeChanged+=(s,e)=>UpdatePlanSummary();
+        BuildCommands();BuildHealth();BuildBench();BuildPcPage();BuildWipes();BuildSightPage();BuildBinds();
         Navigate(0);
+    }
+    void UpdatePlanSummary() {
+        var summary=T("PlanSummary");
+        var resolution=Valid?Width+" × "+Height:"Check resolution";
+        string full=ProfileName+"   /   "+resolution;
+        double room=Get<ScrollViewer>("Viewport").ActualWidth-Get<StackPanel>("MenuBar").ActualWidth-76;
+        summary.Text=room<full.Length*7.7?resolution:full;
+        summary.ToolTip=full;
     }
     void Navigate(int target) {
         page=target;Activity.Log("Page "+pages[target]);
@@ -88,6 +97,7 @@ internal partial class Optimizer {
         if(page==2) RefreshHealth(true);else monitor.Stop();
         if(page==3) DiscoverLogs();
         if(page==5) OpenWipes();
+        if(page==7) LoadBinds();
         if(page==6) SyncSight();
         else EndSightPreview();
         State();
@@ -150,8 +160,7 @@ internal partial class Optimizer {
         int changes=selected.Count(s=>s.Value!=cfg.Get(s.Key));
         int count=selected.Count;
         nav[1].Content="Auto commands ("+count+")";
-        T("PlanSummary").Text=ProfileName+"   /   "+(Valid?Width+" × "+Height:"Check resolution");
-        T("PlanSummary").ToolTip=T("PlanSummary").Text;
+        UpdatePlanSummary();
         Get<StackPanel>("CommandPage").IsEnabled=!queued;
         for(int i=0;i<switches.Count;i++) {
             var t=tuning.Items[i];var b=switches[i];

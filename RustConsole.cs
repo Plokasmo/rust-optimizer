@@ -10,7 +10,8 @@ using System.Runtime.InteropServices;
 using System.Diagnostics;
 
 namespace RustV3 {
-// Standard foreground keyboard input only. No process memory, game hooks, or persistent binds.
+// Standard foreground keyboard input only. Benchmark, join and explicitly
+// reviewed player commands have separate validation paths.
 internal sealed class RustConsole : ITestClient,IDisposable {
     [StructLayout(LayoutKind.Sequential)] struct Rect {public int Left,Top,Right,Bottom;}
     [StructLayout(LayoutKind.Explicit,Size=40)]
@@ -53,13 +54,16 @@ internal sealed class RustConsole : ITestClient,IDisposable {
     public static bool SafeLine(string line) {
         return Regex.IsMatch(line,@"\A(?:fps\.stoplogging|global\.exec rov3[a-f0-9]{16}(?:run[0-3]|use[0-3]|reset)\.cfg)\z");
     }
+    internal static bool ConsoleBind(string line) {
+        return Regex.IsMatch(line,@"\A[ \t]*bind[ \t]+f1[ \t]+(""?)((?:client\.)?consoletoggle(?:;combatlog)?)\1[ \t]*\z",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+    }
     public RustConsole(string cfg,CancellationToken cancel) {
         this.cancel=cancel;
         var folder=Path.GetDirectoryName(cfg);
         string keys=Path.Combine(folder,"keys.cfg");
         if(File.Exists(keys)) {
             var bind=File.ReadLines(keys).LastOrDefault(s=>Regex.IsMatch(s,@"^\s*bind\s+f1\s",RegexOptions.IgnoreCase));
-            if(bind!=null && !Regex.IsMatch(bind,@"^\s*bind\s+f1\s+""?(client\.)?consoletoggle""?\s*$",RegexOptions.IgnoreCase))
+            if(bind!=null && !ConsoleBind(bind))
                 throw new IOException("Rust's console must be bound to F1 for automatic input.");
         }
         var target=Path.GetFullPath(Path.Combine(folder,@"..\RustClient.exe"));
@@ -129,7 +133,11 @@ internal sealed class RustConsole : ITestClient,IDisposable {
         Check();
         return Submit("client.connect "+plan.Target.Endpoint,plan);
     }
-    async Task Submit(string command,JoinPlan join) {
+    public Task PlayerCommand(BindLine reviewed) {
+        var command=BindLine.Parse(reviewed.Line);
+        return Submit(command.Line,null,true);
+    }
+    async Task Submit(string command,JoinPlan join,bool keepOpen=false) {
         Press(112);InConsole=true;
         await Wait(670);
         if(join!=null) await JoinPlan.WaitUntil(join.Due.AddMilliseconds(-800),cancel);
@@ -150,6 +158,7 @@ internal sealed class RustConsole : ITestClient,IDisposable {
             throw new IOException("Rust could not confirm the command line. Check that F1 opens an empty console and that no menus are open.");
         owned=GetClipboardSequenceNumber();
         Press(13);
+        if(keepOpen) return; // The player reads the game's response in F1.
         await Wait(1250);
         Press(112);InConsole=false;
         await Wait(450);

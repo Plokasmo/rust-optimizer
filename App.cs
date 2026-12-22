@@ -133,6 +133,7 @@ internal partial class Optimizer {
             else if(e.ButtonState==MouseButtonState.Pressed) win.DragMove();
         };
         win.Closing+=(s,e)=>{
+            if(bindSending!=null) {bindSending.Cancel();e.Cancel=true;return;}
             if(savingPc || installing) {e.Cancel=true;return;}
             if(comparing) {stopTest.Cancel();e.Cancel=true;return;}
             if(joinCancel!=null) {
@@ -405,6 +406,10 @@ internal partial class Optimizer {
         B("Review").IsEnabled=true;
         UpdateCommands();
         if(page==4) UpdatePcPage();
+        if(page==7) {
+            if(bindSource!=configPath || bindLive!=active) LoadBinds();
+            else BindState();
+        }
         Get<System.Windows.Shapes.Ellipse>("StateDot").Fill=ColorOf(active?"FFB95C":"77D9AE");
         T("GameStatus").Text=active?"Rust running":"Rust closed";
         Get<StackPanel>("Editor").IsEnabled=!queued;B("Browse").IsEnabled=!queued;
@@ -422,6 +427,7 @@ internal partial class Optimizer {
         if(queued) {lead=commandsOnly?"Commands queued":custom==null?ProfileName+" queued":"Custom profile queued";body="Keep the optimizer open. Changes will be saved after Rust exits and loaded on the next launch.";warn=true;}
         else if(page==5) {lead="Wipe day";body="Wipe times use your PC clock. Check update delays with the server owner. A join request cannot reserve a slot.";}
         else if(page==6) {lead="Crosshair";body="Keep the optimizer open. For overlay visibility, use borderless mode. Check your server’s rules before playing.";}
+        else if(page==7) {lead="Binds";body="Use the buttons in Binds for shortcuts. Apply game settings only changes your graphics and auto commands.";}
         else if(store==null) {lead="Find Rust";body=error;warn=true;}
         else if(!CapValid) {lead="Check auto commands";body="Enter a cap between 30 and 240 FPS or pick another limit.";warn=true;}
         else if(active) {lead="Rust is running";body="Queued settings wait for the next launch. Use Copy for F1 under Auto commands to try live changes.";warn=true;}

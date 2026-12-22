@@ -1,8 +1,8 @@
 # RUST OPTIMIZER user guide
 
-[Project overview](https://github.com/Plokasmo/rust-optimizer) · [Stable release guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.1/README.md) · [Troubleshooting](#errors-and-crashes)
+[Project overview](https://github.com/Plokasmo/rust-optimizer) · [Binds and F1](#binds-and-f1) · [Troubleshooting](#errors-and-crashes)
 
-This guide describes the development build. Public v3.5.1 downloads predate My profiles, Crosshair and the Errors window.
+This guide covers v3.5.2. For the previous release, see the [v3.5.1 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.1/README.md).
 
 Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe calendar for the Steam version of Rust on Windows x64. Requires .NET Framework 4.8.
 
@@ -10,7 +10,7 @@ Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe cal
 
 ## Code signing policy
 
-Releases through v3.5.1 are unsigned. The application for SignPath Foundation review has been submitted. No signing approval is implied. Check the [code signing policy](https://github.com/Plokasmo/rust-optimizer/blob/main/SIGNING.md) for the maintainer, release controls and how to verify downloads.
+Builds through v3.5.2 are unsigned. The application for SignPath Foundation review has been submitted. No signing approval is implied. Check the [code signing policy](https://github.com/Plokasmo/rust-optimizer/blob/main/SIGNING.md) for the maintainer, release controls and how to verify downloads.
 
 ## Get started
 
@@ -28,6 +28,37 @@ Releases share `%LOCALAPPDATA%\RustOptimizerV2` to preserve preferences and back
 4. Choose **Save & select** or **Select profile** to preview it on the main screen. Review the changes before saving to Rust or queuing them for exit. Steam launch options still require a separate confirmation in **PC & Steam**. Selecting a built-in preset brings back your previous display and command choices. The automatic benchmark compares the four built-in presets.
 
 To share a draft, check your name and notes for private information and choose **Export…**. Send just the resulting JSON file. Your friend can choose **Import JSON…**, review and edit it, then save an independent copy. Duplicate names receive a number. The importer accepts RUST OPTIMIZER profiles up to 32 KB with recognized settings and built-in switches. Importing alone leaves Rust, Steam and Windows unchanged.
+
+## Binds and F1
+
+To craft two bandages with a single press, open **Binds**, select **Craft bandages**, choose **2** under **Items per press** and pick a key. Check the action it would replace. **Find free key** checks the saved file. **Saved keys** lets you search keys and actions. Unsaved changes in Rust may differ.
+
+- **Rust closed** — Select **Save bind** and confirm. Rust loads the new key at startup. **Undo bind** restores the previous file while both the edited file and its backup are unchanged. If you have no readable `keys.cfg`, run Rust once, close it, choose the correct `client.cfg` and select **Reload keys**.
+- **Rust running** — Check the server rules for automated input. Close menus, chat and F1 before confirming **Send to F1**. The app focuses Rust, checks the pasted line and submits one command. Escape or leaving the game before submission stops input. Read the result in Rust’s console. The app cannot verify whether the game accepted the action. Close F1 before sending another command.
+- **Manual entry** — Select **Copy command**, open Rust’s F1 console, paste and press Enter. To keep live bindings, run `writecfg` in Rust. This saves other pending game settings too. Live and manual changes have no optimizer backup. To reverse a change, rebind the previous action or use **Remove a bind** to clear the key.
+
+### Terminal examples
+
+These are shortcuts for the optimizer’s terminal. Press **Enter** to preview the full Rust command, then choose how to apply it. Use the up and down arrows for recent commands. Type `help` for examples or `clear` to clear the display.
+
+| Type in Binds | Result after applying |
+| --- | --- |
+| `bind h bandage 2` | H queues two bandages per press. |
+| `bind p tc` | P queues one tool cupboard. |
+| `bind mouse3 bag` | The first side button queues a sleeping bag. |
+| `bind x run` | X starts auto-run. Tap your regular forward key to stop. |
+| `bind f1 combatlog` | Opening F1 also requests the combat log. |
+| `bind f1 consoletoggle` | Restore standard F1 behavior. |
+| `bind h clear` | Remove the current H shortcut. |
+| `bandage 2` or `tc` | Queue a craft once without creating a bind. |
+| `perf 1` or `perf 0` | Show or hide FPS. Values 0 through 6 are supported. |
+| `ping` or `combatlog` | Request your latency or recent combat details in Rust. |
+
+Craft aliases include `bandage`, `tc`, `bag`, `plan`, `hammer` and `lock`. Quantities range from 1 to 10. Crafting needs materials and a free queue slot. Each shortcut runs once per press.
+
+**Respawn warning** — The optional **Respawn (F1 kill)** action defaults to Shift+K. It kills your character and drops your inventory. It requires a Shift combination. The unmodified key’s action can also run. Nothing is assigned until you confirm.
+
+The terminal accepts the supported player commands and presets only. The [Facepunch keybind reference](https://wiki.facepunch.com/rust/Keybinds), [console guide](https://wiki.facepunch.com/rust/useful_commands) and [item list](https://lone.design/full-rust-item-list-shortnames-crafting-requirements-stacksize/) cover the underlying Rust syntax and IDs.
 
 ## Crosshair
 

@@ -11,7 +11,8 @@ $source = @(
     'CustomProfiles.cs','ProfileEditor.cs',
     'Crosshair.cs','CrosshairOverlay.cs','CrosshairPage.cs','PixelEditor.cs',
     'ErrorViewer.cs','DiagnosticsTests.cs',
-    'GUIDE.md','CONTRIBUTING.md','docs\game-profile.png','docs\crosshair.png','docs\errors.png',
+    'Bindings.cs','BindsPage.cs','BindTests.cs',
+    'GUIDE.md','CONTRIBUTING.md','docs\game-profile.png','docs\crosshair.png','docs\errors.png','docs\binds.png',
     'AutoBench.cs','Benchmark.cs','Comparison.cs','Dashboard.cs','Dialogs.cs','Ethernet.cs',
     'Health.cs','LinkBenchmark.cs','PcAndSteam.cs','Profiles.cs','Recommended.cs','RustConsole.cs',
     'Scene.cs','ServerTarget.cs','SteamConfig.cs','SystemInfo.cs','Tests.cs','Tuning.cs',
@@ -55,7 +56,7 @@ if (Compare-Object -ReferenceObject $snapshot -DifferenceObject (Get-Content -Li
 Write-Output "Verified $($source.Count) public source files and $($assets.Count) release assets for $repo $tag."
 if (!$Publish) {Write-Output 'Local only. No GitHub connection or publication.';return}
 
-# Only the three reviewed documentation images belong in the public snapshot.
+# Only the reviewed documentation images belong in the public snapshot.
 # Use a fresh clone to keep local captures, logs and Steam data out of Git.
 Get-Command gh,git -CommandType Application | Out-Null
 $login = Invoke-ReleaseCommand 'gh' @('api','--hostname','github.com','user','--jq','.login')
