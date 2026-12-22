@@ -197,7 +197,8 @@
    </StackPanel>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,23,14" Background="#EA15161A">
     <Button Name="Guide" Content="Quick start" Foreground="#FFD5C8" Style="{StaticResource Flat}" FontSize="13" Padding="12,7" ToolTip="How to choose, save and undo settings  (F1)"/>
-    <Button Name="Logs" Content="Open logs" Foreground="White" Style="{StaticResource Flat}" FontSize="13" Padding="12,7" ToolTip="Open the activity and crash logs on this PC  (Ctrl+L)"/>
+    <Button Name="Errors" Content="Errors" Foreground="White" Style="{StaticResource Flat}" FontSize="13" Padding="10,7" ToolTip="View recent errors and crashes  (Ctrl+E)" AutomationProperties.LiveSetting="Polite"/>
+    <Button Name="Logs" Content="Open logs" Foreground="White" Style="{StaticResource Flat}" FontSize="13" Padding="10,7" ToolTip="Open the activity, error and crash logs on this PC  (Ctrl+L)"/>
     <Button Name="Updates" Content="Updates" Foreground="White" Style="{StaticResource Flat}" FontSize="13" Padding="12,7" ToolTip="Check for updates on GitHub" AutomationProperties.LiveSetting="Polite"/>
    </StackPanel>
    <Border VerticalAlignment="Bottom" Background="#494044" Height="1"/>

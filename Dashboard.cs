@@ -28,7 +28,7 @@ internal partial class Optimizer {
             // Captions passed to the factory are fixed UI strings. Some controls later
             // display private server names, so never log their current content.
             Activity.Log("Action "+caption);
-            Guard(action);
+            Guard(action,caption);
         };
         return b;
     }

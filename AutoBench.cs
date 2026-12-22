@@ -183,7 +183,7 @@ internal partial class Optimizer {
     async void StartOrStop() {
         if(comparing) {stopTest.Cancel();return;}
         if(queued || store==null || !CapValid) return;
-        if(!running()) {Guard(()=>Launch(false));return;}
+        if(!running()) {Guard(()=>Launch(false),"Launch");return;}
         TrialFiles files=null;
         RustConsole client=null;
         bool completed=false;
@@ -217,10 +217,10 @@ internal partial class Optimizer {
                     await client.Command(files.Command(files.Rescue));
                     files.KeepRescue=false;
                     statusText+=" Recovery sent to Rust.";
-                } catch { /* Leave the script for explicit recovery after a failed handoff. */ }
+                } catch(Exception recovery) {Activity.Error("Benchmark recovery",recovery);}
             }
             if(files!=null && files.KeepRescue) {
-                try {rescueLine=files.Command(files.Rescue);} catch {rescueLine="";}
+                try {rescueLine=files.Command(files.Rescue);} catch(Exception rescueError) {Activity.Error("Benchmark rescue script",rescueError);rescueLine="";}
                 statusText+=" "+(rescueLine.Length>0?"Run recovery in F1 to stop logging and restore, or use Backups after exit.":"Close Rust and restore the pre-test backup.");
             }
             if(completed)

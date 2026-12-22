@@ -42,6 +42,9 @@ internal sealed class SteamClient {
     }
 }
 
+/// <summary>Builds a reviewable batch of Windows and Steam changes. Applying a
+/// batch can require rollback. A restore attempts remaining items even when one
+/// fails, so each failure needs its own report.</summary>
 internal sealed class Recommended {
     sealed class Item {
         public WindowsOption Option;
@@ -119,6 +122,7 @@ internal sealed class Recommended {
                         if(item.Option.HasBackup && object.Equals(item.Option.Current(),item.After)) applied.Push(item);
                         throw;
                     }
+                    Activity.Error("Restore Windows preference",e);
                     skipped.Add(item.Option.Name+" — "+e.Message);
                 }
             }
@@ -126,6 +130,7 @@ internal sealed class Recommended {
                 try {edit.Account.Commit(edit,()=>steam.Open() || game());Activity.Log(undo?"Restored Steam options":"Saved Steam options");}
                 catch(Exception e) {
                     if(!undo) throw;
+                    Activity.Error("Restore Steam options",e);
                     skipped.Add("Steam — "+e.Message);
                 }
             }
@@ -135,7 +140,7 @@ internal sealed class Recommended {
             var failures=new List<string>();
             foreach(var item in applied) {
                 try {item.Option.Change(true,item.After);Activity.Log("Rolled back "+item.Option.Name);}
-                catch {failures.Add(item.Option.Name);}
+                catch(Exception rollback) {Activity.Error("Rollback Windows preference",rollback);failures.Add(item.Option.Name);}
             }
             string issue=failures.Count==0?"No new Windows preferences were kept.":"Use Restore all for "+string.Join(", ",failures)+".";
             throw new IOException(e.Message+"\n"+issue,e);

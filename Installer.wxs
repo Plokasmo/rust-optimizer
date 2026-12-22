@@ -10,7 +10,7 @@
         <Component Id="DesktopApp" Guid="FC31DD60-8E1C-4053-978D-1411FDF921FD">
           <File Id="Optimizer" Source="obj\package\Rust Optimizer.exe" />
           <File Source="obj\Ethernet.ps1" />
-          <File Source="README.md" />
+          <File Source="obj\package\README.md" />
           <File Source="LICENSE" />
           <File Source="PRIVACY.md" />
           <Shortcut Id="StartShortcut" Directory="ProgramMenuFolder" Name="RUST OPTIMIZER"

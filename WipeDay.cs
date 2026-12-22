@@ -131,7 +131,7 @@ internal partial class Optimizer {
         if(!File.Exists(path)) {savedError="Rust hasn’t saved a favorites.cfg file here yet.";return;}
         try {
             savedServers=RustServers.Read(path).Choices(wipeView==Favorites).Where(o=>o.Target.Endpoint.Contains(":")).ToArray();
-        } catch(Exception) {savedError="Couldn’t read Rust’s favorites.cfg. Try again after Rust closes.";}
+        } catch(Exception e) {Activity.Error("Saved servers",e);savedError="Couldn’t read Rust’s favorites.cfg. Try again after Rust closes.";}
     }
     void OpenWipes() {
         ReadSavedServers();
@@ -171,7 +171,8 @@ internal partial class Optimizer {
         DisplayFeedStatus();DrawWipes();
         try {
             board=await Task.Run(()=>WipeBoard.Download());
-            feedFailed=false;Activity.Log("Wipe calendar loaded");
+            feedFailed=false;
+            if(board.Partial) Activity.Warn("Wipe calendar loaded from partial schedule");else Activity.Log("Wipe calendar loaded");
         } catch(Exception ex) {
             Activity.Error("Wipe calendar",ex);feedFailed=true;
         } finally {

@@ -5,3 +5,4 @@
 *.wxs text eol=lf
 *.xaml text eol=lf
 *.manifest text eol=lf
+docs/*.png binary

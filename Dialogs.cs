@@ -38,7 +38,7 @@ internal partial class Optimizer {
     }
     Button Choice(StackPanel list,Window d,string text,Action act,[System.Runtime.CompilerServices.CallerMemberName] string caller="") {
         var b=new Button{Style=(Style)win.Resources[typeof(Button)],Content=text,HorizontalContentAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,0,5,6)};
-        b.Click+=(s,e)=>{Activity.Log("Choice in "+caller);d.Close();Guard(act);};
+        b.Click+=(s,e)=>{Activity.Log("Choice in "+caller);d.Close();Guard(act,caller);};
         list.Children.Add(b);
         return b;
     }

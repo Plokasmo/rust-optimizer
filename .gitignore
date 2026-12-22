@@ -3,6 +3,9 @@
 *.exe
 *.msi
 *.png
+!docs/game-profile.png
+!docs/crosshair.png
+!docs/errors.png
 *.ico
 *.zip
 *.log

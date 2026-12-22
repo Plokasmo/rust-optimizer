@@ -11,6 +11,8 @@ internal class Setting {
     public string Name,Key,Value;
     public Setting(string name,string key,string value) { Name=name; Key=key; Value=value; }
 }
+/// <summary>Builds proposed game settings. Keep the preset order stable because
+/// saved profiles and benchmark results refer to these numeric indices.</summary>
 internal static class Profiles {
     public static readonly string[] Names={"Performance","Quality","Balanced","Competitive"};
     public static readonly string[] Notes={
@@ -80,6 +82,8 @@ internal static class Profiles {
         return Create(3,false,true,Tuning.All());
     }
 }
+/// <summary>Reads quoted key/value entries in client.cfg. Patch the values in
+/// the original text so unrelated settings, spacing and comments survive.</summary>
 internal class Config {
     static readonly Regex Line=new Regex(@"(?m)^[ \t]*(?<key>[\w.]+)[ \t]+""(?<v>[^""\r\n]*)""[ \t]*(?:(?://|#)[^\r\n]*)?\r?$",RegexOptions.CultureInvariant);
     readonly Dictionary<string,string> values=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
@@ -131,6 +135,9 @@ internal class Store {
         if(!File.ReadAllBytes(path).SequenceEqual(bytes)) throw new IOException("Could not verify the pre-test backup.");
         return path;
     }
+    /// <summary>Reread the file, check any reviewed values, and back up changed keys
+    /// before replacing it. A restore merges the saved values into today's config.</summary>
+    /// <returns>Number of existing keys changed. Zero means no write was needed.</returns>
     public int Apply(List<Setting> plan,string restore,Func<bool> running, Config reviewed=null) {
         if(running()) throw new IOException("Rust is running. Close it before writing settings.");
         var original=File.ReadAllBytes(FilePath);

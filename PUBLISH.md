@@ -2,9 +2,9 @@
 
 ## SignPath Foundation setup
 
-The project is preparing to apply. No certificate, subscription or approval has been granted. The public releases up to v3.5.1 are unsigned. The candidate version in the manifest is reserved for the next release.
+The maintainer has submitted the application. No certificate, subscription or approval has been granted. The public releases up to v3.5.1 are unsigned. The candidate version in the manifest is reserved for the next release.
 
-### Apply as the maintainer
+### Application record
 
 1. Confirm [GitHub two-factor authentication](https://github.com/settings/security) and require MFA for everyone with repository or SignPath access. Review the [Foundation conditions](https://signpath.org/terms), [code signing policy](SIGNING.md), [privacy policy](PRIVACY.md) and [MIT license](LICENSE). Confirm you control the project and rights to its code and artwork.
 2. Complete the [SignPath Foundation application](https://signpath.org/apply) with your own contact details. Link the [repository](https://github.com/Plokasmo/rust-optimizer), [public releases](https://github.com/Plokasmo/rust-optimizer/releases), [build runs](https://github.com/Plokasmo/rust-optimizer/actions/workflows/windows.yml) and [upgrade tests](https://github.com/Plokasmo/rust-optimizer/actions/workflows/test-upgrade.yml). Supply genuine community or usage evidence if requested. This is a new project and the Foundation considers reputation when deciding eligibility.

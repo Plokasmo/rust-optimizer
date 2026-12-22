@@ -14,6 +14,8 @@ using System.Collections.Generic;
 using Microsoft.Win32;
 
 namespace RustV3 {
+/// <summary>Owns the WPF window and shared state. Each feature page extends this
+/// class, while file edits, measurements and recovery live in separate types.</summary>
 internal partial class Optimizer {
     internal readonly Window win;
     readonly string home;
@@ -43,9 +45,9 @@ internal partial class Optimizer {
     Brush ColorOf(string hex) {return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#"+hex));}
     Brush Red {get{return (Brush)win.Resources["Red"];}}
     Brush Soft {get{return (Brush)win.Resources["Soft"];}}
-    void On(string name,Action action) {B(name).Click+=(s,e)=>{Activity.Log("Button "+name);Guard(action);};}
-    void Guard(Action action) {
-        try {action();} catch(Exception e) {Activity.Error("Action",e);Alert(e.Message);}
+    void On(string name,Action action) {B(name).Click+=(s,e)=>{Activity.Log("Button "+name);Guard(action,name);};}
+    void Guard(Action action,string area="Action") {
+        try {action();} catch(Exception e) {Activity.Error(area,e);UpdateErrorButton();Alert(e.Message);}
     }
     void Alert(string msg) {Activity.Log("Warning shown");MessageBox.Show(win,msg,win.Title,MessageBoxButton.OK,MessageBoxImage.Warning);}
     [STAThread] public static void Main() {
@@ -62,7 +64,7 @@ internal partial class Optimizer {
             app.DispatcherUnhandledException+=(s,e)=>{
                 Activity.Error("Window",e.Exception,true);
                 e.Handled=true;
-                MessageBox.Show("RUST OPTIMIZER needs to close. Reopen it and choose Open logs to check the crash report.",Release.Title);
+                MessageBox.Show("RUST OPTIMIZER needs to close. Reopen it and choose Errors to check the crash report.",Release.Title);
                 app.Shutdown(1);
             };
             var instance=new Optimizer(Path.Combine(data,"RustOptimizerV2"));
@@ -88,11 +90,16 @@ internal partial class Optimizer {
         On("MyProfiles",ManageProfiles);
         On("ActiveProfile",ManageProfiles);
         On("Logs",OpenLogs);
+        On("Errors",OpenIssues);
+        UpdateErrorButton();
         On("Updates",UpdatesMenu);
         win.PreviewKeyDown+=(s,e)=>{
             if(comparing || savingPc || installing) return;
             if(e.Key==Key.P && Keyboard.Modifiers==ModifierKeys.Control && !queued) {
-                e.Handled=true;Guard(ManageProfiles);return;
+                e.Handled=true;Guard(ManageProfiles,"Profile editor");return;
+            }
+            if(e.Key==Key.E && Keyboard.Modifiers==ModifierKeys.Control) {
+                e.Handled=true;Guard(OpenIssues,"Errors");return;
             }
             if(e.Key==Key.F1 || (e.Key==Key.L && Keyboard.Modifiers==ModifierKeys.Control)) {
                 e.Handled=true;
@@ -161,7 +168,7 @@ internal partial class Optimizer {
         SetMode(aspect);
         if(!File.Exists(Prefs)) Select(recommended);
         timer.Interval=TimeSpan.FromSeconds(2);
-        timer.Tick+=(s,e)=>Guard(Tick);
+        timer.Tick+=(s,e)=>Guard(Tick,queued?"Apply":"Background refresh");
         timer.Start();
     }
     void Maximize() {win.WindowState=win.WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;}
@@ -278,6 +285,9 @@ internal partial class Optimizer {
         string previous=tuning==null?savedTuning:tuning.Encode();
         tuning=new Tuning(hw,display.Hz);
         if(previous!=null) tuning.Decode(previous);
+        ShowHardware();
+    }
+    void ShowHardware() {
         Get<UniformGrid>("HardwareRows").Children.Clear();
         Row("GPU",hw.Gpu);
         Row("CPU",hw.Cpu);
@@ -382,6 +392,8 @@ internal partial class Optimizer {
         State();
     }
     void State() {
+        UpdateErrorButton();
+        B("Errors").IsEnabled=!comparing && !installing;
         B("Guide").IsEnabled=B("Updates").IsEnabled=!comparing && !installing;
         B("MyProfiles").IsEnabled=B("ActiveProfile").IsEnabled=!comparing && !queued && !installing;
         if(comparing) {
@@ -429,8 +441,11 @@ internal partial class Optimizer {
         UpdateTestButtons();
     }
     void Flash(string msg) {message=msg;resetMessage=DateTime.UtcNow.AddSeconds(9);State();}
+    // Rust can still be flushing client.cfg as its window disappears. Wait for
+    // three seconds after exit before handing the saved selection to Store.
     void Tick() {
         if(comparing || savingPc) return;
+        UpdateErrorButton();
         if(page==5) WipeTick();
         if(message!="" && DateTime.UtcNow>=resetMessage) {message="";State();}
         bool now=running();
@@ -449,6 +464,8 @@ internal partial class Optimizer {
         Write(pending,null,null);
     }
     void Apply() { ApplySelection(false); }
+    /// <summary>Freeze the selection for an immediate or queued write.
+    /// Calling this again while queued cancels the pending edit.</summary>
     void ApplySelection(bool only) {
         if(queued) {Activity.Log("Queue canceled");queued=false;pending=null;commandsOnly=false;finished=null;LoadConfig();Refresh();Flash("Queue canceled. No settings written.");return;}
         if(store==null || !CapValid) return;

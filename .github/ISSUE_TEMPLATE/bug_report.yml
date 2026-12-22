@@ -1,0 +1,41 @@
+name: Report a bug
+description: Help reproduce a crash, incorrect setting or unexpected result.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. [Report security vulnerabilities privately](https://github.com/Plokasmo/rust-optimizer/security/advisories/new).
+        Leave out account details, local paths, IP addresses, backups and full logs.
+  - type: input
+    id: version
+    attributes:
+      label: Which build did you use?
+      description: Include the release version or commit and whether you used the installer, ZIP or a local build.
+      placeholder: v3.5.1, portable ZIP
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows version and game state
+      placeholder: Windows 11, Rust running in borderless mode
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this?
+      description: List the page, buttons or shortcuts you used, starting from opening the app.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: One reviewed error report (optional)
+      description: If your build has Errors, press Ctrl+E and copy the matching report. Remove any personal details before posting. On older builds, describe the error in your own words.
+      render: text

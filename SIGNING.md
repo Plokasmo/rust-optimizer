@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Current status.** RUST OPTIMIZER is preparing for SignPath Foundation review. Releases v3.5.0 and v3.5.1 are unsigned. A passing build or a GitHub commit signature does not establish a Windows Authenticode signature.
+**Current status.** The maintainer has submitted an application to the SignPath Foundation. Releases v3.5.0 and v3.5.1 are unsigned. A passing build or a GitHub commit signature does not establish a Windows Authenticode signature.
 
 For releases accepted and signed under the Foundation program, the applicable credit will be “Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).” Those terms apply only to releases explicitly identified as Foundation-signed.
 

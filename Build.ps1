@@ -71,11 +71,12 @@ $common += @('Ethernet.cs','LinkBenchmark.cs','ServerTarget.cs','/r:System.Runti
 $common += @('WipeBoard.cs','WipeDay.cs','obj\Release.g.cs')
 $common += @('CustomProfiles.cs','ProfileEditor.cs','/r:System.Xml.Linq.dll')
 $common += @('Crosshair.cs','CrosshairOverlay.cs','CrosshairPage.cs','PixelEditor.cs')
+$common += 'ErrorViewer.cs'
 & $compiler '/target:winexe' "/out:$exe" @common
 if ($LASTEXITCODE) {throw 'App compilation failed.'}
 Set-ReleaseSignature $exe
 if ($Test) {
-    & $compiler '/target:exe' '/main:RustV3.Tests' '/out:Checks.exe' @common Tests.cs
+    & $compiler '/target:exe' '/main:RustV3.Tests' '/out:Checks.exe' @common Tests.cs DiagnosticsTests.cs
     if ($LASTEXITCODE) {throw 'Test compilation failed.'}
     & '.\Checks.exe'
     if ($LASTEXITCODE) {throw 'Checks failed.'}

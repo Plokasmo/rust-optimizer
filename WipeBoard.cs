@@ -138,8 +138,8 @@ internal sealed class WipeBoard {
                 var full=Read(input,DateTime.UtcNow);
                 if(full.Servers.Count>0) return full;
             }
-        } catch(InvalidDataException ex) {Activity.Error("Wipe directory unavailable",ex);}
-          catch(SerializationException ex) {Activity.Error("Wipe directory format",ex);}
+        } catch(InvalidDataException) {Activity.Warn("Wipe directory unavailable. Trying schedule.");}
+          catch(SerializationException) {Activity.Warn("Wipe directory format changed. Trying schedule.");}
         // The raw directory may lag behind the upcoming-wipes endpoint.
         // Keep both queries global so region and search preferences stay local.
         WipeBoard result=null;
@@ -157,7 +157,7 @@ internal sealed class WipeBoard {
                 }
             } catch(Exception ex) {
                 if(!(ex is IOException || ex is InvalidDataException || ex is WebException || ex is SerializationException)) throw;
-                Activity.Error("Wipe schedule "+order,ex);
+                Activity.Warn("Wipe schedule "+order+" unavailable "+ex.GetType().Name);
             }
         }
         if(result==null) throw new InvalidDataException("No recent wipe schedule available.");

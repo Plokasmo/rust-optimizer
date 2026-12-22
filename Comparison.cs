@@ -13,6 +13,8 @@ internal sealed class Score {
     public readonly int Index;
     public int Runs;
     public double Average,Low;
+    // Weighted geometric mean of the per-pass averages. Equal percentage
+    // gains in slow frames count more than gains in average FPS.
     public double Points { get {return Math.Pow(Average,.4)*Math.Pow(Low,.6);} }
     public Score(int index) {Index=index;}
     public void Add(Capture capture) {
@@ -24,6 +26,8 @@ internal sealed class Score {
     static bool Valid(double n) {return n>0 && n<=10000;}
 }
 
+/// <summary>One comparison across all four presets. Require the complete set of
+/// passes before choosing a winner so a cancellation cannot bias the result.</summary>
 internal sealed class Comparison {
     internal readonly Score[] Rows=Enumerable.Range(0,4).Select(i=>new Score(i)).ToArray();
     public int Seconds,Passes,Width,Height;

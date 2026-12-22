@@ -366,7 +366,7 @@ internal partial class Optimizer {
         } catch(Exception ex) {
             sightClock.Stop();overlay.Dispose();sights.Enabled=false;
             Activity.Error("Crosshair overlay",ex);SyncSight();MarkSight();
-            SightNotice("Overlay stopped. Check Open logs for details. You can enable it again.",true);
+            SightNotice("Overlay stopped. Check Errors for details. You can enable it again.",true);
         }
     }
 }

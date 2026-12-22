@@ -9,6 +9,8 @@ $exe = 'obj\package\Rust Optimizer.exe'
 $helper = 'obj\Ethernet.ps1'
 $installer = 'dist\RustOptimizer.msi'
 New-Item -ItemType Directory -Path 'dist','obj\package' -Force | Out-Null
+# Ship the complete offline user guide under the existing installed file name.
+Copy-Item -LiteralPath 'GUIDE.md' -Destination 'obj\package\README.md' -Force
 if ($Stage -ne 'Local' -and $SignThumbprint) {throw 'Choose only one signing method.'}
 if ($Stage -ne 'Finish') {
     $source = if ($Stage -eq 'Local') {'Rust Optimizer.exe'} else {'obj\signed-app\Rust Optimizer.exe'}
@@ -46,7 +48,7 @@ if ($msi.Name -cne 'RUST OPTIMIZER' -or $msi.Version -ne $number -or $msi.Manufa
     $msi.Scope -ne 'perUser' -or $msi.UpgradeCode -ne '{BDDB1984-2892-4E66-9FAC-9E9B2D474AE1}' -or !$msi.MajorUpgrade -or $msi.CustomAction) {
     throw 'Unexpected installer metadata or upgrade settings.'
 }
-$payload = @($exe,$helper,'README.md','LICENSE','PRIVACY.md')
+$payload = @($exe,$helper,'obj\package\README.md','LICENSE','PRIVACY.md')
 $records = @($msi.SelectNodes(".//*[local-name()='File']"))
 if ($records.Count -ne $payload.Count) {throw 'Unexpected MSI file count.'}
 foreach ($file in $payload) {

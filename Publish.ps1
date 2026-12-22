@@ -10,6 +10,8 @@ $source = @(
     'app.manifest','Installer.wxs','Main.xaml','Ethernet.ps1','Activity.cs','App.cs',
     'CustomProfiles.cs','ProfileEditor.cs',
     'Crosshair.cs','CrosshairOverlay.cs','CrosshairPage.cs','PixelEditor.cs',
+    'ErrorViewer.cs','DiagnosticsTests.cs',
+    'GUIDE.md','CONTRIBUTING.md','docs\game-profile.png','docs\crosshair.png','docs\errors.png',
     'AutoBench.cs','Benchmark.cs','Comparison.cs','Dashboard.cs','Dialogs.cs','Ethernet.cs',
     'Health.cs','LinkBenchmark.cs','PcAndSteam.cs','Profiles.cs','Recommended.cs','RustConsole.cs',
     'Scene.cs','ServerTarget.cs','SteamConfig.cs','SystemInfo.cs','Tests.cs','Tuning.cs',
@@ -53,8 +55,8 @@ if (Compare-Object -ReferenceObject $snapshot -DifferenceObject (Get-Content -Li
 Write-Output "Verified $($source.Count) public source files and $($assets.Count) release assets for $repo $tag."
 if (!$Publish) {Write-Output 'Local only. No GitHub connection or publication.';return}
 
-# Work in a fresh clone so the parent project, local Git history, screenshots,
-# log files and private Steam data can never be staged by a recursive git add.
+# Only the three reviewed documentation images belong in the public snapshot.
+# Use a fresh clone to keep local captures, logs and Steam data out of Git.
 Get-Command gh,git -CommandType Application | Out-Null
 $login = Invoke-ReleaseCommand 'gh' @('api','--hostname','github.com','user','--jq','.login')
 if ($login -cne 'Plokasmo') {throw 'Sign in to github.com with the Plokasmo account first.'}
@@ -62,7 +64,7 @@ $remote = "github.com/$repo"
 $visibility = & gh repo view $remote --json visibility --jq .visibility
 if ($LASTEXITCODE) {
     if ($env:GH_HOST -and $env:GH_HOST -ne 'github.com') {throw 'Set GH_HOST to github.com before creating this repository.'}
-    Invoke-ReleaseCommand 'gh' @('repo','create',$repo,'--public','--description','Windows desktop settings and benchmark tools for Rust')
+    Invoke-ReleaseCommand 'gh' @('repo','create',$repo,'--public','--description','A Windows companion for Rust (the game). Compare FPS and 1% lows, tune graphics, manage Steam launch options and track server wipes.')
     $visibility = Invoke-ReleaseCommand 'gh' @('repo','view',$remote,'--json','visibility','--jq','.visibility')
 }
 if ($visibility -ne 'PUBLIC') { throw 'The target must be public. Its visibility has not been changed.' }
@@ -81,10 +83,12 @@ try {
             throw 'An equal or newer release tag already exists. Review the version before publishing.'
         }
     }
-    if ((Test-Path -LiteralPath 'signpath') -and ((Get-Item -LiteralPath 'signpath' -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw 'Unexpected signing directory link.'
+    foreach ($directory in 'signpath','docs') {
+        if ((Test-Path -LiteralPath $directory) -and ((Get-Item -LiteralPath $directory -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Unexpected directory link at $directory"
+        }
+        New-Item -ItemType Directory -Force -Path $directory | Out-Null
     }
-    New-Item -ItemType Directory -Force -Path 'signpath' | Out-Null
     foreach ($file in $source) {
         if (Test-Path -LiteralPath $file) {
             $entry=Get-Item -LiteralPath $file -Force

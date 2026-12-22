@@ -34,6 +34,9 @@ internal sealed class Capture {
         if(delimiter!=',') s=s.Replace(',','.');
         return double.TryParse(s,NumberStyles.Float,Inv,out value) && !double.IsNaN(value) && !double.IsInfinity(value);
     }
+    /// <summary>Compute FPS from elapsed frame time in milliseconds. The 1% low
+    /// uses the mean duration of the slowest 1% of frames, rounded up to a whole
+    /// frame. Inverting each frame first would give fast frames too much weight.</summary>
     public static Capture Parse(TextReader reader,string label,int secondsToKeep=0) {
         char sep=',';
         int index=-1,pingIndex=-1;

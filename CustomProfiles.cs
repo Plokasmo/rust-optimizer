@@ -126,6 +126,8 @@ internal sealed class ProfileFile {
         if(Preset==3) tuning.CompetitiveCap=mode; else tuning.CapMode=mode;
         tuning.CustomCap=Limit;
     }
+    /// <summary>Read a shared JSON file as untrusted data. Bound its size and depth
+    /// and reject duplicate or unknown fields before the editor receives it.</summary>
     internal static ProfileFile Open(string path) {
         try {
             using(var file=File.OpenRead(path)) {
@@ -219,6 +221,8 @@ internal partial class Optimizer {
             Commands=tuning.Items.Where(t=>t.Enabled).Select(t=>t.Key).ToArray(),Motion=motion.Encode()
         };
     }
+    // Selecting a profile changes the preview. Only the normal review and
+    // apply flow may write an imported selection to the game.
     void UseCustom(ProfileFile item) {
         if(queued || comparing || savingPc || installing) return;
         item.Validate();

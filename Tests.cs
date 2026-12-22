@@ -635,7 +635,7 @@ internal partial class Optimizer {
         using(var stream=File.Create(file)) png.Save(stream);
     }
 }
-internal static class Tests {
+internal static partial class Tests {
     internal const string Requested=" -player.eye_blinking False -player.eye_movement False -client.headlerp 10 -headlerp_inertia 0";
     internal static string Arguments;
     static int checks=0;
@@ -1138,6 +1138,8 @@ internal static class Tests {
             string root=Path.Combine(Path.GetTempPath(),"rov3-tests-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             CheckUpdatesAndLogs(root);
+            CheckDiagnostics(root);
+            CheckSightFiles(root);
             CheckJoinPlan();CheckCommands();CheckPower(root);CheckBench(root);CheckComparison(root);CheckPcOptions(root);CheckBatch(root);CheckEthernet(root);CheckLinkBenchmark(root);
             string real=Game.Locate("");
             var app=new Application();
@@ -1145,7 +1147,7 @@ internal static class Tests {
             var version=typeof(Optimizer).Assembly.GetName().Version;
             Check(version.ToString(3)==Release.Number && preview.win.Title=="RUST OPTIMIZER" && preview.win.FindName("VersionTag")==null,
                 "stable window title with internal assembly version "+version);
-            Check(new[]{"Guide","Logs","Updates"}.All(n=>((Button)preview.win.FindName(n)).IsEnabled),"quick start, log folder and updates accessible on the home page");
+            Check(new[]{"Guide","Errors","Logs","Updates"}.All(n=>((Button)preview.win.FindName(n)).IsEnabled),"quick start, recent errors, log folder and updates accessible on the home page");
             preview.RenderTest("Preview.png",1060,854);
             preview.CheckSightPage();
             preview.RenderTest("Commands.png",1060,854,1);
@@ -1247,7 +1249,9 @@ internal static class Tests {
             }
             File.WriteAllText(fixture,sample);
             File.WriteAllLines(Path.Combine(root,"preferences.txt"),new[]{fixture,"2","0","1440","1080","0"});
-            new Optimizer(root,()=>false).CheckProfiles(fixture);
+            var profileUi=new Optimizer(root,()=>false);
+            profileUi.CheckDiagnosticsPage();
+            profileUi.CheckProfiles(fixture);
             File.WriteAllLines(Path.Combine(root,"preferences.txt"),new[]{fixture,"2","0","1440","1080","0"});
             var ui=new Optimizer(root,()=>FakeRunning,p=>Arguments=p.Arguments);
             ui.Exercise(fixture);

@@ -108,6 +108,8 @@ internal sealed class UpdatePackage {
         void Prompt(IntPtr parent,int prompt,out int action);
         void Save();
     }
+    /// <summary>Stage a release in its own folder. Verify the open stream and
+    /// preserve Windows attachment metadata before returning the installer path.</summary>
     internal string Download(string home) {
         var folder=Path.Combine(home,"Updates",Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);

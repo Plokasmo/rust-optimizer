@@ -1,0 +1,18 @@
+name: Suggest a feature
+description: Describe an improvement to a specific part of the app.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Tell us which part of the app you use and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: How should it work?
+      description: Describe the change and how you would check that it helped.
+    validations:
+      required: true
