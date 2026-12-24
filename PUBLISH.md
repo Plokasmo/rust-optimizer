@@ -1,10 +1,14 @@
 # Publishing RUST OPTIMIZER
 
-## SignPath Foundation setup
+## Microsoft Store
 
-The maintainer has submitted the application. No certificate, subscription or approval has been granted. Builds through v3.5.2 are unsigned.
+Use [the MSIX checklist](STORE.md) for Store builds. This channel uses a separate build, an assigned package identity and Store-managed signing and updates. Never submit the preview file or the GitHub MSI as the MSIX package.
 
-The one-time [v3.5.2 publication workflow](.github/workflows/release-binds.yml) checks the prepared unsigned draft against the reviewed hashes and successful Windows test runs. A manual run verifies the draft only. The scheduled job can publish during the December 23, 2026 window. To cancel before publication, disable that workflow in Actions. This workflow has no signing credentials.
+The [v3.5.2 desktop release](https://github.com/Plokasmo/rust-optimizer/releases/tag/v3.5.2) was published unsigned. Its [one-time workflow](.github/workflows/release-binds.yml) is date-limited to December 23, 2026.
+
+## Optional desktop signing
+
+There is no active SignPath approval. The following steps are reference material for a future application.
 
 ### Application record
 

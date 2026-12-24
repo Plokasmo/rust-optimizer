@@ -16,6 +16,7 @@ internal partial class Optimizer {
     Button bindSave,bindCopy,bindUndo,bindFree;
     TextBox commandEntry;
     StackPanel terminal;
+    Border terminalPanel,bindTips;
     ScrollViewer commandScroll;
     readonly List<string> commandHistory=new List<string>();
     int historyPosition;
@@ -35,6 +36,19 @@ internal partial class Optimizer {
         var columns=Columns(root,0.88,1.12);
         var left=Card(columns);
         var right=Card(columns,2);
+        terminalPanel=(Border)right.Parent;
+        var tips=Card(columns,2);
+        bindTips=(Border)tips.Parent;
+        tips.Children.Add(Label("Set up a shortcut",19,true));
+        tips.Children.Add(Rule());
+        tips.Children.Add(Label("1   Choose an action",15,true));
+        tips.Children.Add(Label("For crafting, choose how many items one press should add to the queue.",14));
+        tips.Children.Add(Rule());
+        tips.Children.Add(Label("2   Pick a key",15,true));
+        tips.Children.Add(Label("Find free key checks your saved controls. Saved keys shows what you already use.",14));
+        tips.Children.Add(Rule());
+        tips.Children.Add(Label("3   Review and save",15,true));
+        tips.Children.Add(Label("Close Rust for a backup. With Rust open, confirm the command and check the result in F1.",14));
         bindRecipe=SightCombo("Choose an action",BindRecipe.All.Select(r=>r.Name).ToArray());
         bindKey=SightCombo("Shortcut key",BindLine.Keys.Select(k=>k.ToUpperInvariant()).ToArray());
         bindQuantity=SightCombo("Items per press",Enumerable.Range(1,10).Select(n=>n.ToString()).ToArray());
@@ -99,7 +113,7 @@ internal partial class Optimizer {
     }
     void ShowSavedKeys() {
         LoadBinds();
-        if(keySnapshot==null) {TerminalLine("No keys.cfg found. Run Rust once and use Change file.",true);return;}
+        if(keySnapshot==null) {Flash("No keys.cfg found. Run Rust once and use Change file.");return;}
         var saved=keySnapshot;
         StackPanel list;
         var dialog=Dialog("Saved keys","Search the bindings in keys.cfg. Live changes appear after you save in Rust. Select a key to preview replacing its action.",out list);
@@ -142,7 +156,7 @@ internal partial class Optimizer {
         string key=BindLine.Keys[bindKey.SelectedIndex];
         if(key=="f1" && item.Key!="f1") {
             bindKey.SelectedIndex=Array.IndexOf(BindLine.Keys,item.Key);
-            TerminalLine("F1 is reserved for console actions.");
+            Flash("F1 is reserved for console actions.");
             return;
         }
         if(item.Action=="kill") key="[leftshift+"+key+"]";
@@ -159,7 +173,7 @@ internal partial class Optimizer {
             if(keySnapshot.Current(key)!="" || keySnapshot.Current("[leftshift+"+key+"]")!="") continue;
             bindKey.SelectedIndex=i;SelectBind();return;
         }
-        TerminalLine("No free key found. Choose a key to review its current action.");
+        Flash("No free key found. Choose a key to review its current action.");
     }
     void SetPreview(BindLine line) {
         pendingBind=line;
@@ -219,7 +233,9 @@ internal partial class Optimizer {
         var line=pendingBind;
         bool live=active,valid=line!=null;
         bindMode.Text=!valid?"PREVIEW REQUIRED":line.IsBind?"KEY BINDING":"ONE-TIME COMMAND";
-        bindPreview.Text=valid?line.Line:"Press Enter to check the command";
+        bindPreview.Text=!valid?"Press Enter to check the command":advancedView || !line.IsBind?line.Line:
+            line.Key.ToUpperInvariant().Replace("[LEFTSHIFT+","Shift + ").TrimEnd(']')+"    →    "+line.Recipe.Name+
+            (line.Recipe.Craft?" × "+line.Action.Split(' ').Last():"");
         bindCurrent.Text=valid?Conflict(line):"Choose an action or type help in the terminal.";
         bindCurrent.Foreground=valid && (line.Respawn || bindCurrent.Text.StartsWith("Replaces"))?ColorOf("FFB18F"):Soft;
         bindHint.Text=!valid?"":line.Respawn?line.Recipe.Help:
@@ -241,6 +257,7 @@ internal partial class Optimizer {
     void CopyBind() {
         if(pendingBind==null) return;
         Clipboard.SetText(pendingBind.Line);TerminalLine("Copied. Paste into Rust with F1, Ctrl+V, Enter.");
+        if(!advancedView) Flash("Copied. Open F1 in Rust, paste the command and press Enter.");
     }
     void UndoBind() {
         if(keySnapshot==null || !keySnapshot.CanUndo || running()) return;
@@ -272,9 +289,10 @@ internal partial class Optimizer {
                     await game.PlayerCommand(line);
                 }
                 TerminalLine("Sent. Check F1 for the result. Close F1 before sending again.",true);
+                if(!advancedView) Flash("Sent. Check the result in Rust’s F1 console.");
                 Activity.Log("Sent reviewed player command");
-            } catch(OperationCanceledException) {TerminalLine("Input stopped. Check F1 before retrying.",true);}
-            catch(Exception e) {Activity.Error("Send to F1",e);TerminalLine(e.Message,true);}
+            } catch(OperationCanceledException) {TerminalLine("Input stopped. Check F1 before retrying.",true);Flash("Input stopped. Check F1 before retrying.");}
+            catch(Exception e) {Activity.Error("Send to F1",e);TerminalLine(e.Message,true);Flash("Couldn’t send the command. Open Errors for details.");}
             finally {bindSending=null;win.IsEnabled=true;UpdateErrorButton();BindState();}
         }
     }

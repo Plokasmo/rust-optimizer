@@ -75,6 +75,7 @@ internal partial class Optimizer {
         }
         Get<ScrollViewer>("Viewport").SizeChanged+=(s,e)=>UpdatePlanSummary();
         BuildCommands();BuildHealth();BuildBench();BuildPcPage();BuildWipes();BuildSightPage();BuildBinds();
+        ShowInterface();
         Navigate(0);
     }
     void UpdatePlanSummary() {
@@ -86,6 +87,7 @@ internal partial class Optimizer {
         summary.ToolTip=full;
     }
     void Navigate(int target) {
+        if(!advancedView && AdvancedPage(target)) {advancedView=true;ShowInterface();}
         page=target;Activity.Log("Page "+pages[target]);
         for(int i=0;i<pages.Length;i++) {
             Get<StackPanel>(pages[i]).Visibility=i==page?Visibility.Visible:Visibility.Collapsed;

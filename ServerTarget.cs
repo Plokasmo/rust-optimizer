@@ -84,7 +84,8 @@ internal partial class Optimizer {
     string lastServer=ServerTarget.Default;
     TextBox serverIp;
     TextBlock serverNote;
-    const string ServerHint="Test all compares ping, jitter and loss to this IP and applies the winner. Close Rust first. Ethernet will reconnect several times.";
+    static readonly string ServerHint=Release.Store?"Check ping, jitter and replies without changing your network adapter.":
+        "Test all compares ping, jitter and loss to this IP and applies the winner. Close Rust first. Ethernet will reconnect several times.";
     DockPanel ServerRow() {
         var pick=ActionButton("Rust servers  ▾",()=>ServerDialog().ShowDialog());
         serverIp=new TextBox{Text=lastServer,FontSize=14,Margin=new Thickness(10,0,8,0),
@@ -99,7 +100,7 @@ internal partial class Optimizer {
     }
     Window ServerDialog(Action<string> join=null) {
         StackPanel list;
-        var d=Dialog("Choose a Rust server",join==null?"Favorites and recent connections from Rust. Test all pings the selected IP. The game port helps identify the server.":
+        var d=Dialog("Choose a Rust server",join==null?"Favorites and recent connections from Rust. The latency test pings the selected IP. The game port helps identify the server.":
             "Choose a favorite or recent address with a game port. Confirm the wipe time with the server owner.",out list);
         var dock=(DockPanel)d.Content;
         var search=new TextBox{Style=(Style)win.Resources[typeof(TextBox)],FontSize=14,Margin=new Thickness(10,0,0,0)};

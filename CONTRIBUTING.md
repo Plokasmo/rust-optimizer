@@ -18,6 +18,8 @@ Use Windows x64, Windows PowerShell and .NET Framework 4.8. From the repository 
 
 ## Find the right code
 
+[InterfaceModes.cs](InterfaceModes.cs) switches between Simple and Advanced and keeps the selected game settings intact. For the [Store edition](STORE.md), run `.\Store.ps1 -Preview` with the Windows SDK installed. [StoreChecks.cs](StoreChecks.cs) exercises the Store-specific controls and renders screenshots with sample data.
+
 | Task | Start here | What to preserve |
 | --- | --- | --- |
 | Change a page | [Main.xaml](Main.xaml), [App.cs](App.cs), [Dashboard.cs](Dashboard.cs) | The partial `Optimizer` class owns the window and shared state. Keep slow work off the UI thread. |

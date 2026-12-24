@@ -1,4 +1,4 @@
-param([switch]$Test,[switch]$Package,[string]$SignThumbprint,[switch]$UseSignedHelper)
+param([switch]$Test,[switch]$Package,[string]$SignThumbprint,[switch]$UseSignedHelper,[switch]$StoreBuild)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 # The manifest is the single source for assembly, installer and GitHub release versions.
@@ -9,6 +9,15 @@ if ($version.Major -gt 255 -or $version.Minor -gt 255 -or $version.Build -lt 0 -
 $product = 'RUST OPTIMIZER'
 $exe = 'Rust Optimizer.exe'
 New-Item -ItemType Directory -Path 'obj' -Force | Out-Null
+$releaseSource='obj\Release.g.cs'
+$storeFlag='false'
+if ($StoreBuild) {
+    if ($Package -or $UseSignedHelper -or $SignThumbprint) {throw 'Use Store.ps1 to prepare the Store package separately.'}
+    New-Item -ItemType Directory -Path 'obj\store' -Force | Out-Null
+    $exe='obj\store\RustOptimizer.exe'
+    $releaseSource='obj\store\Release.g.cs'
+    $storeFlag='true'
+}
 function Set-ReleaseSignature([string]$Path) {
     if (!$SignThumbprint) {return}
     $cert = Get-Item -LiteralPath "Cert:\CurrentUser\My\$SignThumbprint"
@@ -26,9 +35,12 @@ if ($UseSignedHelper) {
 } else {
     $scriptFile = 'Ethernet.ps1'
 }
-Copy-Item -LiteralPath $scriptFile -Destination 'obj\Ethernet.ps1' -Force
-Set-ReleaseSignature 'obj\Ethernet.ps1'
-$helperHash = (Get-FileHash -LiteralPath 'obj\Ethernet.ps1' -Algorithm SHA256).Hash
+$helperHash=''
+if (!$StoreBuild) {
+    Copy-Item -LiteralPath $scriptFile -Destination 'obj\Ethernet.ps1' -Force
+    Set-ReleaseSignature 'obj\Ethernet.ps1'
+    $helperHash = (Get-FileHash -LiteralPath 'obj\Ethernet.ps1' -Algorithm SHA256).Hash
+}
 @"
 using System.Reflection;
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
@@ -42,10 +54,11 @@ namespace RustV3 {
     internal static class Release {
         internal const string Number="$number";
         internal const string Title="$product";
+        internal static readonly bool Store=$storeFlag;
         internal const string HelperHash="$helperHash";
     }
 }
-"@ | Set-Content -LiteralPath 'obj\Release.g.cs' -Encoding UTF8
+"@ | Set-Content -LiteralPath $releaseSource -Encoding UTF8
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $compiler = Join-Path $framework 'csc.exe'
 $refs = @('/r:System.Xaml.dll','/r:System.Core.dll')
@@ -68,7 +81,8 @@ try { $ico.Save($outFile) } finally { $outFile.Dispose(); $ico.Dispose(); $bitma
 $common = @('/nologo','/optimize+','/platform:x64','/codepage:65001','/resource:Main.xaml,Main.xaml','/win32icon:Optimizer.ico','/win32manifest:app.manifest') + $refs + @('SystemInfo.cs','Profiles.cs','Scene.cs','App.cs','Dialogs.cs','Tuning.cs','Dashboard.cs','Health.cs','Benchmark.cs')
 $common += @('Comparison.cs','RustConsole.cs','AutoBench.cs','WindowsOptions.cs','PcAndSteam.cs','SteamConfig.cs','Recommended.cs')
 $common += @('Ethernet.cs','LinkBenchmark.cs','ServerTarget.cs','/r:System.Runtime.Serialization.dll','Activity.cs','Updates.cs')
-$common += @('WipeBoard.cs','WipeDay.cs','obj\Release.g.cs')
+$common += @('WipeBoard.cs','WipeDay.cs',$releaseSource,'InterfaceModes.cs')
+if ($StoreBuild) { $common += '/define:STORE' }
 $common += @('CustomProfiles.cs','ProfileEditor.cs','/r:System.Xml.Linq.dll')
 $common += @('Crosshair.cs','CrosshairOverlay.cs','CrosshairPage.cs','PixelEditor.cs')
 $common += @('ErrorViewer.cs','Bindings.cs','BindsPage.cs')
@@ -76,9 +90,13 @@ $common += @('ErrorViewer.cs','Bindings.cs','BindsPage.cs')
 if ($LASTEXITCODE) {throw 'App compilation failed.'}
 Set-ReleaseSignature $exe
 if ($Test) {
-    & $compiler '/target:exe' '/main:RustV3.Tests' '/out:Checks.exe' @common Tests.cs DiagnosticsTests.cs BindTests.cs
+    if ($StoreBuild) {
+        & $compiler '/target:exe' '/main:RustV3.StoreChecks' '/out:obj\store\StoreChecks.exe' @common StoreChecks.cs
+    } else {
+        & $compiler '/target:exe' '/main:RustV3.Tests' '/out:Checks.exe' @common Tests.cs DiagnosticsTests.cs BindTests.cs
+    }
     if ($LASTEXITCODE) {throw 'Test compilation failed.'}
-    & '.\Checks.exe'
+    if ($StoreBuild) { & '.\obj\store\StoreChecks.exe' } else { & '.\Checks.exe' }
     if ($LASTEXITCODE) {throw 'Checks failed.'}
 }
 if ($Package) {

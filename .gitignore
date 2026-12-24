@@ -7,6 +7,11 @@
 !docs/crosshair.png
 !docs/errors.png
 !docs/binds.png
+!docs/simple.png
+*.msix
+*.msixupload
+*.appx
+Store.identity.json
 *.ico
 *.zip
 *.log

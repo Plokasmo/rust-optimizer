@@ -193,6 +193,10 @@ internal partial class Optimizer {
         restorePc=ActionButton("Restore all",()=>RunBatch(true));
         restorePc.ToolTip="Restore Windows, any Ethernet backup, the session power plan and this Steam account’s Rust options. Graphics backups are separate.";
         applyPc.ToolTip="Review Windows changes and save your previewed Rust options to Steam.";
+        if(Release.Store) {
+            restorePc.ToolTip="Restore this app’s temporary power plan and Steam changes. Windows Settings changes are separate.";
+            applyPc.ToolTip="Review the temporary power plan and Steam launch options.";
+        }
         parent.Children.Add(Pair(Pair(accountState,pickAccount),Strip(restorePc,applyPc),12));
     }
     void UpdateBatchBar() {
@@ -210,6 +214,7 @@ internal partial class Optimizer {
         StackPanel list;
         var dialog=Dialog(undo?"Restore Windows and Steam?":"Apply Windows and Steam changes?",
             undo?"Restore the saved preferences for this installation and Steam account. Game graphics backups stay separate.":
+            Release.Store?"Review Steam launch options and the optional session power plan. Changes you made directly in Windows Settings stay separate.":
             "Game Mode and recording affect all games on this Windows account. Changes persist until restored, except the session power plan. FPS gains vary.",
             out list,undo?"Restore all":"Apply & save");
         dialog.Width=Math.Min(740,SystemParameters.WorkArea.Width-24);

@@ -14,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 
 namespace RustV3 {
+#if !STORE
 internal sealed class UpdatePackage {
     internal const string Project="https://github.com/Plokasmo/rust-optimizer";
     const string Api="https://api.github.com/repos/Plokasmo/rust-optimizer/releases/latest";
@@ -150,10 +151,23 @@ internal sealed class UpdatePackage {
     }
 }
 
+#endif
 internal partial class Optimizer {
+#if !STORE
     UpdatePackage available;
-    bool checking,installing;
+    bool checking;
     string updateStatus="Check GitHub for a new release.";
+#endif
+    bool installing=false;
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    static extern int GetCurrentPackageFamilyName(ref uint length,System.Text.StringBuilder name);
+    internal static string StoreDataFolder(string local) {
+        uint size=256;
+        var family=new System.Text.StringBuilder((int)size);
+        // The unpackaged smoke build has no package family. Keep preview files isolated too.
+        if(GetCurrentPackageFamilyName(ref size,family)!=0) return Path.Combine(local,"RustOptimizerStorePreview");
+        return Path.Combine(local,"Packages",family.ToString(),"LocalState");
+    }
     void OpenLogs() {
         string path=Activity.Folder ?? Path.Combine(home,"Logs");
         Directory.CreateDirectory(path);
@@ -164,6 +178,8 @@ internal partial class Optimizer {
         var d=Dialog("Quick start",store==null?"Start Rust once and close it. Use Find Rust settings to choose Rust’s cfg\\client.cfg.":
             "Your Rust settings file is connected. You can try different profiles before saving.",out steps);
         d.Height=Math.Min(525,win.ActualHeight);
+        steps.Children.Add(Label("Simple keeps Play, Wipe day, Crosshair and Binds handy. Choose Advanced for custom sizes, commands, benchmarks, Steam and PC options.",14));
+        steps.Children.Add(Rule());
         steps.Children.Add(Label("1   Choose a profile",16,true));
         steps.Children.Add(Label(Profiles.Names[recommended]+" is the current suggestion. Native keeps your display’s usual size. For 4:3 stretched, you may also need to enable full-screen scaling in your graphics driver.",14));
         steps.Children.Add(Rule());
@@ -171,7 +187,8 @@ internal partial class Optimizer {
         steps.Children.Add(Label("Review settings shows each change. Optimize & play makes a backup, saves the profile and opens Rust. If Rust is open, queue the changes and keep this app open until Rust closes.",14));
         steps.Children.Add(Rule());
         steps.Children.Add(Label("3   Undo changes",16,true));
-        steps.Children.Add(Label("Choose Backups to undo game settings. For Windows and Steam changes, choose PC & Steam and then Restore all.",14));
+        steps.Children.Add(Label("Choose Backups to undo game settings. In Advanced, open PC & Steam and choose Restore all for changes made there.",14));
+        if(Release.Store) steps.Children.Add(Label("Before uninstalling, restore changes and export any profiles you want to keep. Removing the Store app deletes its local backups.",14,true));
         steps.Children.Add(Rule());
         if(!queued) Choice(steps,d,store==null?"Find Rust settings":"Select "+Profiles.Names[recommended]+" and review changes",()=>{
             Navigate(0);
@@ -182,6 +199,13 @@ internal partial class Optimizer {
     }
     void CheckOnOpen(object sender,RoutedEventArgs args) {
         win.Loaded-=CheckOnOpen;
+#if STORE
+        Activity.Log("Microsoft Store manages app updates");
+    }
+    void UpdatesMenu() {
+        Process.Start(new ProcessStartInfo("ms-windows-store://downloadsandupdates"){UseShellExecute=true});
+    }
+#else
         CheckUpdates();
     }
     async void CheckUpdates(bool manual=false) {
@@ -256,5 +280,6 @@ internal partial class Optimizer {
             installing=false;root.IsEnabled=true;B("Updates").Content="Update ready";
         }
     }
+#endif
 }
 }

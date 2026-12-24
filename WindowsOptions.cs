@@ -20,6 +20,9 @@ internal sealed class WindowsOption {
         using(var sha=SHA256.Create())
             file=Path.Combine(folder,"Windows",BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(location.ToUpperInvariant()))).Replace("-","")+".undo");
     }
+#if STORE
+    public static WindowsOption[] Options(string home,string cfg) {return new WindowsOption[0];}
+#else
     static WindowsOption ForKey(string home,string name,string warning,string scope,string path,string field,bool gpu,int goal) {
         var kind=gpu?RegistryValueKind.String:RegistryValueKind.DWord;
         return new WindowsOption(home,name,warning,scope,@"HKCU\"+path+@"\"+field,gpu,goal,()=>{
@@ -56,6 +59,7 @@ internal sealed class WindowsOption {
             gpu
         };
     }
+#endif
     public bool HasBackup {get{return File.Exists(file);}}
     static readonly Regex GpuToken=new Regex(@"(^|;)(\s*GpuPreference\s*=\s*)([0-2])(?=\s*(;|$))",RegexOptions.IgnoreCase);
     public static string TuneGpu(string text) {

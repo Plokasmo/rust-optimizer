@@ -37,6 +37,9 @@ internal sealed partial class EthernetTuning {
         }
     }
     static Process StartHelper(Guid id,int mask,int target,Guid session) {
+#if STORE
+        throw new NotSupportedException("The Store edition only measures connectivity.");
+#else
         if(id==Guid.Empty || mask<0 || mask>3 || target< -1 || target>3) throw new ArgumentException("Invalid adapter or selection.");
         string script=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Ethernet.ps1");
         // The helper is an inspectable, fixed file. Keep a read lock from verification
@@ -59,6 +62,7 @@ internal sealed partial class EthernetTuning {
             process.EnableRaisingEvents=true;
             return process;
         } catch {source.Dispose();throw;}
+#endif
     }
     static int RunWindows(Guid id,int mask,int target) {
         using(var process=StartHelper(id,mask,target,Guid.Empty)) {
@@ -138,6 +142,10 @@ internal partial class Optimizer {
     string ethernetName;
     const string ReconnectWarning="This affects all users and apps. Windows will ask for administrator approval and restart this adapter. Calls, downloads and remote sessions may disconnect. Finish them first.";
     void UpdateEthernet() {
+        if(Release.Store) {
+            autoNetwork.IsEnabled=!checkingLink && !savingPc;
+            return;
+        }
         bool undo=ethernet.Pending;
         tuneEthernet.Content=undo?"Restore Ethernet":"Tune Ethernet";
         tuneEthernet.IsEnabled=!savingPc && !active && !queued && !checkingLink && (undo || ethernetId!=Guid.Empty);

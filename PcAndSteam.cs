@@ -44,18 +44,25 @@ internal partial class Optimizer {
         var columns=Columns(parent,1,1.1);
         var left=new StackPanel{Margin=new Thickness(0,7,10,0)};columns.Children.Add(left);
         left.Children.Add(Pair(Label("Windows tuning",19,true),ActionButton("Refresh",()=>{DetectAccounts();UpdatePcPage();},"Flat"),3));
-        left.Children.Add(Label("Apply or undo one preference at a time."));
+        left.Children.Add(Label(Release.Store?"Open these preferences in Windows Settings. You control each change there.":"Apply or undo one preference at a time."));
         for(int i=0;i<winChanges.Length;i++) {
             int index=i;
             var header=new StackPanel();
             header.Children.Add(Label(optionTitles[i],15,true));
             winStatus[i]=Label("",12);header.Children.Add(winStatus[i]);
-            var action=ActionButton("Apply",()=>ChangeWindows(index));
+            var action=Release.Store?ActionButton("Open",()=>{
+                var pages=new[]{"gaming-gamemode","gaming-gamedvr","display-advancedgraphics"};
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:"+pages[index]){UseShellExecute=true});
+            }):ActionButton("Apply",()=>ChangeWindows(index));
             action.MinWidth=75;action.VerticalAlignment=VerticalAlignment.Center;
             winChanges[i]=action;
             left.Children.Add(Rule());
             left.Children.Add(Pair(header,action,4));
             winNotes[i]=Label("");left.Children.Add(winNotes[i]);
+            if(Release.Store) {
+                winStatus[i].Visibility=Visibility.Collapsed;
+                winNotes[i].Text=new[]{"Prioritize your game while playing.","Turning background capture off stops recent clips.","Pick RustClient.exe and choose the graphics adapter."}[i];
+            }
         }
         left.Children.Add(Rule());
         pcPower=ActionButton("Toggle session power",TogglePowerPlan);pcPower.MinWidth=75;

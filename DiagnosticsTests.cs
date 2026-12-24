@@ -155,6 +155,36 @@ internal partial class Optimizer {
                 "graphics.renderscale \"1\"\ngraphics.vsync \"1\"\neffects.maxgibs \"20\"\ngraphics.hlod \"False\"\nfps.limit \"120\"");
             tuning=new Tuning(hw,display.Hz);tuning.ForHardware(cfg);
             ShowHardware();DetectUpscaling();SetMode(0);
+            Tests.Check(!advancedView && nav.Count(b=>b.Visibility==Visibility.Visible)==4 &&
+                Get<Border>("SimplePanel").Visibility==Visibility.Visible,"Simple defaults to four tabs on legacy preferences");
+            string original=File.ReadAllText(fixture);
+            RenderTest("obj/Docs-simple.png",1060,764,0,2);
+            var before=ControlSettings();
+            SetInterface(true);
+            Tests.Check(advancedView && nav.All(b=>b.Visibility==Visibility.Visible) && before.SequenceEqual(ControlSettings()),
+                "Advanced reveals eight pages without changing the controls");
+            Tests.Check(File.ReadAllLines(Prefs).Last()=="view=advanced","Advanced choice persists outside profile settings");
+            Navigate(1);
+            SetInterface(false);
+            Tests.Check(!advancedView && page==0 && File.ReadAllLines(Prefs).Last()=="view=simple" &&
+                File.ReadAllText(fixture)==original,"Simple returns to Play without applying settings");
+            SetMode(1);var stretched=ControlSettings();
+            SetInterface(true);SetInterface(false);
+            Tests.Check(aspect==1 && stretched.SequenceEqual(ControlSettings()),"switching modes preserves stretched resolution");
+            SetMode(0);
+            Navigate(7);
+            Tests.Check(terminalPanel.Visibility==Visibility.Collapsed && bindTips.Visibility==Visibility.Visible &&
+                Get<Border>("GameActions").Visibility==Visibility.Collapsed,"Simple Binds hides terminal and unrelated game actions");
+            SetInterface(true);
+            Tests.Check(page==7 && terminalPanel.Visibility==Visibility.Visible && bindTips.Visibility==Visibility.Collapsed,
+                "Advanced reveals the F1 terminal on the current page");
+            RunPreview("bind h ping");
+            SetInterface(false);
+            Tests.Check(pendingBind.Recipe!=null && !bindPreview.Text.Contains("ping"),"Simple replaces terminal-only previews without sending them");
+            SetInterface(true);PickBind(0);Navigate(0);
+            W.Text="12";SetInterface(false);
+            Tests.Check(advancedView && page==0,"switching cannot hide an invalid custom width");
+            SetMode(0);
             RenderTest("obj/Docs-profile.png",1060,854,0,2);
             RenderTest("obj/Docs-crosshair.png",1060,854,6);
             CheckBindsPage(fixture);

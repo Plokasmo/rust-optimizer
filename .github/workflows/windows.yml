@@ -48,6 +48,8 @@ jobs:
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
+      - name: Test the Microsoft Store edition and verify its preview MSIX
+        run: .\Store.ps1 -Preview
 
   sign:
     needs: build

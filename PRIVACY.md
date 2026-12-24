@@ -6,7 +6,8 @@ RUST OPTIMIZER runs on your PC. It does not require an optimizer account, send a
 
 | When | Destination and data |
 | --- | --- |
-| Every startup and manual update check | GitHub receives a request for the latest public release of Plokasmo/rust-optimizer. The request identifies the app and version. GitHub serves an installer only if you choose to download it. |
+| Desktop installer or ZIP, at startup and when checking manually | GitHub receives a request for the latest public release of Plokasmo/rust-optimizer. The request identifies the app and version. GitHub serves an installer only if you choose to download it. |
+| Microsoft Store edition | The Store handles updates. The app skips the GitHub update check. Selecting Updates opens Microsoft Store. |
 | Opening Wipe day | [Wipe Board](https://wipeboard.net/api) receives a request for the public server directory with the app version. An outdated or empty directory can trigger two global schedule requests sorted by time and players. It refreshes while the page is active. Search text, filters, favorites and recent servers are matched locally. |
 | Connection tests | ICMP echo packets go to your gateway or the selected host. The initial general test target is Cloudflare at 1.1.1.1. A selected game port is ignored for ping tests. |
 | Launching or joining | Steam or the running game receives your launch settings or the chosen server address. The game contacts the server, which can see your connection. |
@@ -15,6 +16,8 @@ RUST OPTIMIZER runs on your PC. It does not require an optimizer account, send a
 Network destinations see your source IP address and may log request times. Web requests include standard HTTP metadata. Windows may use its own security services when checking downloads. See the policies of [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Microsoft](https://privacy.microsoft.com/privacystatement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [Steam](https://store.steampowered.com/privacy_agreement/) and [Facepunch](https://facepunch.com/legal/privacy). Wipe Board and individual server operators control their own logs. Avoid those optional features if you do not want those connections.
 
 ## Data on this PC
+
+The paths below are for the desktop installer and portable ZIP. The Store edition keeps its own copies of preferences, backups, logs and profiles in its package’s LocalState folder. Game and Steam configuration files remain in their normal locations. The Store edition opens Windows Settings for game mode, captures and graphics preferences. Network tests in this edition measure connectivity without changing adapter settings.
 
 Crosshair designs and key assignments stay in `%LOCALAPPDATA%\RustOptimizerV2\crosshairs.json`. With the overlay enabled, the optimizer checks the foreground window to identify Rust. It checks the current state of the assigned buttons while Rust is focused, or just the aim button while you hover over the preview. It records no keystrokes or screen images. The crosshair draws in a separate window without reading game memory. Crosshair settings are separate from shared graphics profiles.
 
@@ -27,6 +30,8 @@ Crosshair designs and key assignments stay in `%LOCALAPPDATA%\RustOptimizerV2\cr
 - **Binds** reads Rust’s `keys.cfg`. Offline edits save a copy under `%LOCALAPPDATA%\RustOptimizerV2\Key backups`. Key files can contain private server commands. Keep these backups private. Use **Undo bind** before deleting them if you want to restore the previous file. Terminal history stays in memory during the session.
 
 ## Removal and questions
+
+Uninstalling the Store edition removes its app data, including its local backups. Before uninstalling, restore any changes you want to undo and export profiles you want to keep. Changes to Rust, Steam or Windows may remain after removal.
 
 Use **Backups** and **PC & Steam → Restore all** before removing data if you want to undo changes. Close the app. You can delete its two local folders above to remove logs, preferences and backups. Deleting backups permanently removes the optimizer’s ability to restore those settings. Manage exported reports, game logs and clipboard history separately.
 

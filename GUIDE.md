@@ -2,7 +2,7 @@
 
 [Project overview](https://github.com/Plokasmo/rust-optimizer) · [Binds and F1](#binds-and-f1) · [Troubleshooting](#errors-and-crashes)
 
-This guide covers v3.5.2. For the previous release, see the [v3.5.1 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.1/README.md).
+This guide covers v3.6.0. For the current GitHub download, see the [v3.5.2 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.2/GUIDE.md).
 
 Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe calendar for the Steam version of Rust on Windows x64. Requires .NET Framework 4.8.
 
@@ -10,9 +10,17 @@ Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe cal
 
 ## Code signing policy
 
-Builds through v3.5.2 are unsigned. The application for SignPath Foundation review has been submitted. No signing approval is implied. Check the [code signing policy](https://github.com/Plokasmo/rust-optimizer/blob/main/SIGNING.md) for the maintainer, release controls and how to verify downloads.
+The current GitHub downloads are unsigned. The Microsoft Store edition is in preparation. Check the [code signing policy](https://github.com/Plokasmo/rust-optimizer/blob/main/SIGNING.md) for release controls and how to verify downloads.
 
 ## Get started
+
+**Simple** opens on Play. Pick a suggested profile and choose Native or 4:3 stretched. **Review changes** lets you see what will change. **Save settings** keeps Rust closed. **Optimize & play** saves changes and launches through Steam. The app also shows Wipe day, Crosshair and Binds.
+
+**Advanced** adds Auto commands, System health, Benchmarks, PC & Steam, manual screen sizes, upscaling and the F1 terminal. Switching modes remembers the layout without applying changes. In Simple, crosshair shortcuts are under **Hotkeys**.
+
+**Store edition** — Install through Microsoft Store once the listing is available. The Store handles updates. Server latency tests measure replies without changing the adapter. Game Mode, capture and graphics preferences open Windows Settings, where you control the change. Restore any saved changes and export wanted profiles before uninstalling. Removing the Store package also deletes its local backups.
+
+**Desktop installer and portable ZIP**
 
 1. Close any earlier copy. Use **RustOptimizer.msi** for a per-user installation, then search Start for **RUST OPTIMIZER**. For a portable copy, extract all of **RustOptimizer.zip** and open **Rust Optimizer.exe**. Keep the included Ethernet.ps1 file beside it.
 2. Launch Rust once and close it. Open **Quick start** with F1 to select the suggested profile and review settings. **Native** keeps the display's usual size. **Optimize & play** backs up changed settings, saves the profile and opens Rust. With Rust running, use **Queue after exit** and leave this app open.
@@ -78,7 +86,7 @@ The overlay is a separate click-through Windows window. It hides when you switch
 
 ## Updates, logs and Windows protection
 
-Each launch checks [GitHub's latest stable release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for `Plokasmo/rust-optimizer` in the background. GitHub receives the app version. No account or personal settings are needed. Source commits alone do not trigger upgrades. **Updates** shows the result or lets you retry when offline.
+The desktop installer and portable ZIP check [GitHub's latest stable release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for `Plokasmo/rust-optimizer` in the background. GitHub receives the app version. No account or personal settings are needed. Source commits alone do not trigger upgrades. **Updates** shows the result or lets you retry when offline. In the Store edition, **Updates** opens Microsoft Store.
 
 Choose **Update ready** and then **Download and open installer** to upgrade. The app restricts the download to this repository's release asset, checks the size and [SHA-256 digest provided by GitHub](https://docs.github.com/en/rest/releases/assets#get-a-release-asset), and uses [Windows Attachment Services](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-iattachmentexecute-save) before opening the MSI. These checks rely on the same GitHub account that publishes the release. They cannot independently authenticate the publisher. Use the Start menu after installation. An earlier portable copy remains in its old folder.
 
@@ -88,7 +96,7 @@ Choose **Errors** or press **Ctrl+E**. The number in the header counts failures 
 
 **Copy report** copies the selected report, including its technical details. Review it before sharing. Match its reference to the same entry in the daily activity log to see what happened beforehand. If the folder is unavailable, copy the report before closing the app.
 
-**Open logs** or **Ctrl+L** opens `%LOCALAPPDATA%\Rust Optimizer Logs`.
+**Ctrl+L** opens the logs folder in either mode. Advanced also shows **Open logs**. Desktop builds use `%LOCALAPPDATA%\Rust Optimizer Logs`. Store builds keep logs in the package’s LocalState folder.
 
 | File | Contents |
 | --- | --- |
@@ -218,6 +226,8 @@ While this tab is visible, the app samples system CPU, busiest GPU 3D engine, RA
 **High performance plan** is optional and starts off each time. Click it to arm the existing Windows plan while Rust and the optimizer are both running. This can increase power draw and heat. A switch may have no effect on FPS. The optimizer restores the prior plan when either app exits normally, unless you switched plans manually. After a crash, reopen the optimizer so it can check its recovery file. This tool leaves clock speeds, voltages, BIOS and other processes alone.
 
 ### Ethernet latency
+
+The Microsoft Store edition offers **Test ping** for the selected server. Adapter tuning and automatic testing of driver settings below apply to the desktop installer and portable ZIP.
 
 In **System health → Ethernet**, open **Rust servers** to pick a favorite or recent connection. Filter by hostname or IP. The picker reads `cfg\favorites.cfg` from the selected Rust installation and shows entries with a saved IPv4 address. It leaves the file untouched and sends no pings while browsing. If a server changed its address, paste its current IP into **Target IP**.
 

@@ -57,6 +57,7 @@ internal partial class Optimizer {
             using(var mutex=new System.Threading.Mutex(true,@"Local\RustOptimizerV2-Session",out created)) {
             if(!created) { MessageBox.Show("Rust Optimizer is already open. Check the taskbar.",Release.Title);return; }
             string data=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if(Release.Store) data=StoreDataFolder(data);
             Activity.Start(Path.Combine(data,"Rust Optimizer Logs"));
             AppDomain.CurrentDomain.UnhandledException+=(s,e)=>Activity.Error("Background thread",e.ExceptionObject as Exception,true);
             System.Threading.Tasks.TaskScheduler.UnobservedTaskException+=(s,e)=>Activity.Error("Background task",e.Exception);
@@ -93,6 +94,7 @@ internal partial class Optimizer {
         On("Errors",OpenIssues);
         UpdateErrorButton();
         On("Updates",UpdatesMenu);
+        if(Release.Store) B("Updates").ToolTip="Open Microsoft Store updates";
         win.PreviewKeyDown+=(s,e)=>{
             if(comparing || savingPc || installing) return;
             if(e.Key==Key.P && Keyboard.Modifiers==ModifierKeys.Control && !queued) {
@@ -153,6 +155,11 @@ internal partial class Optimizer {
         On("Modes",ShowModes);
         On("Scan",Rescan);
         On("Use",()=>Select(recommended));
+        On("Simple",()=>SetInterface(false));
+        On("Advanced",()=>SetInterface(true));
+        On("SimpleNative",()=>SetMode(0));
+        On("SimpleStretch",()=>SetMode(1));
+        On("SimpleUse",()=>Select(recommended));
         On("CopyFlags",()=>{Clipboard.SetText(Flags());Flash("Copied launch options. Paste into Steam → Rust → Properties → Launch Options.");});
         On("Review",Review);
         On("Apply",Apply);
@@ -179,7 +186,7 @@ internal partial class Optimizer {
             Directory.CreateDirectory(home);
             var lines=new[]{configPath,profile.ToString()}.Concat(ControlSettings()).Concat(new[]{lastServer,wipeRegion,wipeView,custom==null?"":custom.Id});
             if(custom!=null && priorSettings!=null) lines=lines.Concat(priorSettings);
-            File.WriteAllLines(Prefs,lines);
+            File.WriteAllLines(Prefs,lines.Concat(new[]{advancedView?"view=advanced":"view=simple"}));
             Activity.Log("Preferences saved");
         } catch(Exception e) {Activity.Error("Preferences",e);Flash("Could not save your app preferences. "+e.Message);}
     }
@@ -189,6 +196,7 @@ internal partial class Optimizer {
             if(!File.Exists(Prefs)) return;
             var lines=File.ReadAllLines(Prefs);
             if(lines.Length<6) return;
+            advancedView=lines.Last()=="view=advanced";
             if(lines.Length>=9) {
                 var previous=ServerTarget.Parse(lines[8]);
                 if(previous!=null) lastServer=previous.Endpoint;
@@ -390,10 +398,13 @@ internal partial class Optimizer {
         if(measured) T("Reason").ToolTip="Result from "+report.When.ToString("g")+" at the same window size and selected settings.";
         B("Use").Content=measured?"Use winner":"Use suggestion"; B("Use").Visibility=custom==null && recommended==profile?Visibility.Collapsed:Visibility.Visible;
         B("CopyFlags").IsEnabled=Valid;
+        UpdateSimple(measured,reason,dlss,stretch,listed);
         State();
     }
     void State() {
         UpdateErrorButton();
+        Get<StackPanel>("ViewMode").IsEnabled=!comparing && !savingPc && !installing;
+        Get<Border>("GameActions").Visibility=advancedView || page==0 || queued?Visibility.Visible:Visibility.Collapsed;
         B("Errors").IsEnabled=!comparing && !installing;
         B("Guide").IsEnabled=B("Updates").IsEnabled=!comparing && !installing;
         B("MyProfiles").IsEnabled=B("ActiveProfile").IsEnabled=!comparing && !queued && !installing;
@@ -422,15 +433,15 @@ internal partial class Optimizer {
         B("Boost").Background=page==0?ColorOf("BC351F"):ColorOf("2C2E33");
         B("Boost").BorderBrush=page==0?ColorOf("ED5941"):ColorOf("42444B");
         B("Restore").IsEnabled=store!=null && !queued;
-        B("Apply").Content=queued?"Cancel queue":active?"Queue after exit":"Apply game settings";
+        B("Apply").Content=queued?"Cancel queue":active?"Queue after exit":advancedView?"Apply game settings":"Save settings";
         string lead="",body="";bool warn=false;
         if(queued) {lead=commandsOnly?"Commands queued":custom==null?ProfileName+" queued":"Custom profile queued";body="Keep the optimizer open. Changes will be saved after Rust exits and loaded on the next launch.";warn=true;}
         else if(page==5) {lead="Wipe day";body="Wipe times use your PC clock. Check update delays with the server owner. A join request cannot reserve a slot.";}
         else if(page==6) {lead="Crosshair";body="Keep the optimizer open. For overlay visibility, use borderless mode. Check your server’s rules before playing.";}
-        else if(page==7) {lead="Binds";body="Use the buttons in Binds for shortcuts. Apply game settings only changes your graphics and auto commands.";}
+        else if(page==7) {lead="Binds";body=advancedView?"Use the buttons in Binds for shortcuts. Apply game settings only changes your graphics and auto commands.":"Review what the key currently does before saving a shortcut. Advanced mode includes the F1 terminal.";}
         else if(store==null) {lead="Find Rust";body=error;warn=true;}
         else if(!CapValid) {lead="Check auto commands";body="Enter a cap between 30 and 240 FPS or pick another limit.";warn=true;}
-        else if(active) {lead="Rust is running";body="Queued settings wait for the next launch. Use Copy for F1 under Auto commands to try live changes.";warn=true;}
+        else if(active) {lead="Rust is running";body="Choose Queue after exit and leave the optimizer open. Your changes will load the next time Rust starts.";warn=true;}
         else if(!Valid) {lead="Check resolution";body="Enter a valid width and height in Game profile before launching Rust.";warn=true;}
         else if(page==0) {
             int changes=Plan().Count(s=>cfg.Has(s.Key) && cfg.Get(s.Key)!=s.Value);

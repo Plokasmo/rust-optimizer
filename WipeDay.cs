@@ -101,7 +101,8 @@ internal partial class Optimizer {
         var tune=ActionButton("Ethernet ↗",()=>{
             serverIp.Text=ReadTarget().Endpoint;Navigate(2);
         },"Flat");
-        tune.ToolTip="Use this IP for the Ethernet benchmark. No settings change until you confirm Test all.";
+        if(Release.Store) tune.Content="Test ping ↗";
+        tune.ToolTip=Release.Store?"Use this IP for the server latency test.":"Use this IP for the Ethernet benchmark. No settings change until you confirm Test all.";
         measure.Padding=bestTested.Padding=tune.Padding=new Thickness(7,8,7,8);
         joinFields.Children.Add(Pair(Strip(measure,bestTested),tune));
         latency=Label("");latency.Margin=new Thickness(0,6,0,0);

@@ -229,16 +229,30 @@ internal partial class Optimizer {
         ethernet=new EthernetTuning(home);
         linkButton=ActionButton("Test link",TestLink);
         tuneEthernet=ActionButton("Tune Ethernet",TuneEthernet);
-        autoNetwork=ActionButton("Test all",TestEthernet,"Primary");
+        autoNetwork=Release.Store?ActionButton("Test ping",TestStoreServer,"Primary"):ActionButton("Test all",TestEthernet,"Primary");
         right.Children.Add(Pair(Label("Local connection",17,true),linkButton));
         networkName=Label("");networkName.Margin=new Thickness(0,4,0,5);right.Children.Add(networkName);
         networkResult=Label("Check router response times with 10 local pings. Server latency can differ.");right.Children.Add(networkResult);
         right.Children.Add(Rule());
-        right.Children.Add(Pair(Label("Ethernet",17,true),Strip(tuneEthernet,autoNetwork),4));
+        if(Release.Store) tuneEthernet.Visibility=Visibility.Collapsed;
+        right.Children.Add(Pair(Label(Release.Store?"Server connection":"Ethernet",17,true),Strip(tuneEthernet,autoNetwork),4));
         right.Children.Add(ServerRow());
         serverNote=Label(ServerHint);right.Children.Add(serverNote);
         serverIp.TextChanged+=(s,e)=>serverNote.Text=ServerHint;
         if(power.Pending) TryPower();
+    }
+    async void TestStoreServer() {
+        var target=ServerTarget.Parse(serverIp.Text);
+        if(checkingLink || savingPc) return;
+        if(target==null) {serverNote.Text="Choose a server or enter an IPv4 address.";return;}
+        try {
+            checkingLink=true;linkButton.IsEnabled=false;serverIp.IsEnabled=false;UpdateEthernet();
+            serverNote.Text="Checking the selected server…";
+            var result=await Task.Run(()=>HealthMonitor.CheckLink(target.Address));
+            lastServer=target.Endpoint;
+            serverNote.Text=target.Endpoint+"   /   "+result.Replace("gateway","server");
+        } catch(Exception e) {Activity.Error("Test server",e);serverNote.Text="Could not measure the server. Try another address.";}
+        finally {checkingLink=false;linkButton.IsEnabled=gateway!=null;serverIp.IsEnabled=true;UpdateEthernet();}
     }
     void TryPower() {
         powerObserved=active;

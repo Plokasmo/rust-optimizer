@@ -1148,7 +1148,7 @@ internal static partial class Tests {
             var version=typeof(Optimizer).Assembly.GetName().Version;
             Check(version.ToString(3)==Release.Number && preview.win.Title=="RUST OPTIMIZER" && preview.win.FindName("VersionTag")==null,
                 "stable window title with internal assembly version "+version);
-            Check(new[]{"Guide","Errors","Logs","Updates"}.All(n=>((Button)preview.win.FindName(n)).IsEnabled),"quick start, recent errors, log folder and updates accessible on the home page");
+            Check(new[]{"Guide","Errors","Updates","Simple","Advanced"}.All(n=>((Button)preview.win.FindName(n)).IsEnabled),"help, errors, mode selector and updates available on the home page");
             preview.RenderTest("Preview.png",1060,854);
             preview.CheckSightPage();
             preview.RenderTest("Commands.png",1060,854,1);

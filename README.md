@@ -6,15 +6,17 @@ Compare four graphics profiles in **Rust**, see how each affects average FPS and
 
 **[Download the Windows installer](https://github.com/Plokasmo/rust-optimizer/releases/latest/download/RustOptimizer.msi)** &nbsp; · &nbsp; [Portable ZIP](https://github.com/Plokasmo/rust-optimizer/releases/latest/download/RustOptimizer.zip) &nbsp; · &nbsp; [Release notes and checksums](https://github.com/Plokasmo/rust-optimizer/releases/latest)
 
-> Check the [latest release](https://github.com/Plokasmo/rust-optimizer/releases/latest) for the download version. Binds, custom profiles, Crosshair and the error viewer require **v3.5.2** or later. Builds through v3.5.2 are unsigned. The screenshots use sample settings.
+> The [v3.5.2 download](https://github.com/Plokasmo/rust-optimizer/releases/tag/v3.5.2) is unsigned. The screenshots show the v3.6.0 source build with sample hardware. The Microsoft Store edition is being prepared and is unavailable for download.
 
-![RUST OPTIMIZER showing the Balanced profile, native resolution, hardware suggestion and seven settings ready for review](docs/game-profile.png)
+![Simple mode showing four profiles, a recommendation and native or stretched screen size](docs/simple.png)
+
+**Simple** starts on Play. Choose a suggested profile, preview a bind, browse wipe times or design a crosshair. **[Advanced](docs/game-profile.png)** opens all eight tabs, including custom resolution, automatic commands, benchmarks and PC & Steam. Your mode is saved when you switch.
 
 ## First launch
 
 1. Run Rust once and close it so the game creates its settings file.
 2. Install the MSI, or extract the entire ZIP and open **Rust Optimizer.exe**. Keep the included files together.
-3. Press **F1** for Quick start. Pick a profile and open **Review settings** to see what will change. **Optimize & play** saves changes with a backup and launches Rust.
+3. Press **F1** for Quick start. Pick a profile and review your changes. **Optimize & play** saves changes with a backup and launches Rust.
 
 Already in a game? Choose **Queue after exit** and leave the optimizer open. For a rollback, use **Backups** for game settings or **PC & Steam → Restore all** for Windows and Steam changes.
 
@@ -63,7 +65,7 @@ The maintainer tested the overlay in Rust. Display modes and server rules vary. 
 
 ## Code signing policy
 
-The SignPath Foundation application has been submitted. No signed release is available yet. Keep Windows protections enabled. If Windows flags a download, stop and check Protection History. See [how signing and verification work](SIGNING.md).
+The current GitHub downloads are unsigned. Keep Windows protections enabled. If Windows flags a download, stop and check Protection History. See [how signing and verification work](SIGNING.md).
 
 ## Build and contribute
 
@@ -73,6 +75,6 @@ From a Windows checkout with .NET Framework 4.8, run the following in PowerShell
 .\Build.ps1 -Test
 ```
 
-[Developer guide and code map](CONTRIBUTING.md) · [Windows checks](https://github.com/Plokasmo/rust-optimizer/actions) · [Release process](PUBLISH.md)
+[Developer guide and code map](CONTRIBUTING.md) · [Windows checks](https://github.com/Plokasmo/rust-optimizer/actions) · [Release process](PUBLISH.md) · [Store packaging](STORE.md)
 
 RUST OPTIMIZER is an independent community project. Wipe schedules are provided by [Wipe Board](https://wipeboard.net/api) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -167,7 +167,7 @@ internal partial class Optimizer {
             if(i<6) sightDesign.Children.Add(row);
             else {if(i==6) BuildSightControls();sightAdvanced.Children.Add(row);}
         }
-        var demo=Label("Try the aim button over the preview. Advanced lets you change aim behavior and in-game shortcuts.");
+        var demo=Label("Try the aim button over the preview. Open the tab beside Design to change aim behavior and shortcuts.");
         demo.Margin=new Thickness(0,8,0,0);sightDesign.Children.Add(demo);
         sightNote=Label("");sightNote.Margin=new Thickness(0,9,0,0);
         AutomationProperties.SetLiveSetting(sightNote,AutomationLiveSetting.Polite);
