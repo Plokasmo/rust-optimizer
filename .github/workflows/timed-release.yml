@@ -1,0 +1,86 @@
+name: Timed Windows release
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: Reviewed SHA-256 of the private draft source bundle
+        type: string
+        required: true
+      publish:
+        description: Publish after the timed deployment gate
+        type: boolean
+        default: false
+
+concurrency:
+  group: desktop-release-370
+  cancel-in-progress: false
+
+# Draft assets require write access. Only the two verification steps receive a
+# token. No installer or candidate build runs with persisted checkout credentials.
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    if: github.repository == 'Plokasmo/rust-optimizer' && github.actor == 'Plokasmo' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the draft, source and checksums
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE_SHA: ${{ inputs.bundle }}
+        run: ./.github/release-370.ps1
+      - name: Build from the reviewed commit and test both editions
+        env:
+          DOTNET_ROLL_FORWARD: Major
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          .\Build.ps1 -Test -Package
+          .\Publish.ps1
+          .\Store.ps1 -Preview
+      - name: Upgrade the previous public installer to the exact draft MSI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $app=Join-Path $env:LOCALAPPDATA 'Rust Optimizer\Rust Optimizer.exe'
+          $prefs=Join-Path $env:LOCALAPPDATA 'RustOptimizerV2\preferences.txt'
+          $stage=Join-Path $env:RUNNER_TEMP 'reviewed'
+          foreach($file in 'previous.msi','RustOptimizer.msi') {
+            $msi=Join-Path $stage $file
+            $process=Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @('/i',('"'+$msi+'"'),'/qn','/norestart') -WindowStyle Hidden -Wait -PassThru
+            if ($process.ExitCode) {throw "Install failed for $file with exit code $($process.ExitCode)"}
+            if ($file -eq 'previous.msi') {
+              if ((Get-Item $app).VersionInfo.FileVersion -ne '3.5.2.0') {throw 'Wrong base version'}
+              New-Item -ItemType Directory -Force -Path (Split-Path $prefs) | Out-Null
+              Set-Content -LiteralPath $prefs -Value 'preserve me' -NoNewline
+            }
+          }
+          if ((Get-Item $app).VersionInfo.FileVersion -ne '3.7.0.0' -or (Get-Content $prefs -Raw) -ne 'preserve me') {throw 'Upgrade failed'}
+          Expand-Archive -LiteralPath "$stage/RustOptimizer.zip" -DestinationPath "$stage/zip"
+          foreach ($file in 'Rust Optimizer.exe','Ethernet.ps1','README.md','PRIVACY.md','LICENSE') {
+            if ((Get-FileHash "$stage/zip/$file").Hash -ne (Get-FileHash (Join-Path (Split-Path $app) $file)).Hash) {throw "Mismatch in $file"}
+          }
+          'PASS upgrade retained preferences and the installed files match the portable release.'
+
+  release:
+    needs: verify
+    if: inputs.publish
+    environment: player-dec24-370
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Recheck and publish at 19:54 UTC on December 24
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE_SHA: ${{ inputs.bundle }}
+        run: ./.github/release-370.ps1 -Publish
