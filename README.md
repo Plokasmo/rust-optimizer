@@ -6,7 +6,7 @@ Compare four graphics profiles in **Rust**, see how each affects average FPS and
 
 **[Download the Windows installer](https://github.com/Plokasmo/rust-optimizer/releases/latest/download/RustOptimizer.msi)** &nbsp; · &nbsp; [Portable ZIP](https://github.com/Plokasmo/rust-optimizer/releases/latest/download/RustOptimizer.zip) &nbsp; · &nbsp; [Release notes and checksums](https://github.com/Plokasmo/rust-optimizer/releases/latest)
 
-> The [v3.5.2 download](https://github.com/Plokasmo/rust-optimizer/releases/tag/v3.5.2) is unsigned. The screenshots show the v3.6.0 source build with sample hardware. The Microsoft Store edition is being prepared and is unavailable for download.
+> The GitHub downloads are unsigned. The Microsoft Store edition is still in preparation. Screenshots use sample PC settings.
 
 ![Simple mode showing four profiles, a recommendation and native or stretched screen size](docs/simple.png)
 
@@ -45,7 +45,7 @@ Try `bind h bandage 2` or `bind p tc` in the optimizer. **Enter** previews the R
 
 **[Shareable profiles](GUIDE.md#my-profiles)** let you edit a preset, add notes and export a JSON file. Your friend can inspect the changes before saving a copy.
 
-**[Crosshair creator](GUIDE.md#crosshair)** includes 12 presets and a pixel editor. The optional overlay hides while you hold right mouse by default. Change the aim button under **Advanced**, press **F8** to toggle visibility, or use **F7** and **F9** to cycle designs.
+**[Crosshair creator](GUIDE.md#crosshair)** includes 12 presets and a pixel editor. The optional overlay hides while you hold right mouse by default. Change the aim button under **Hotkeys** in Simple mode, press **F8** to toggle visibility, or use **F7** and **F9** to cycle designs.
 
 <details>
 <summary>Preview the crosshair editor</summary>

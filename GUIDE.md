@@ -2,7 +2,7 @@
 
 [Project overview](https://github.com/Plokasmo/rust-optimizer) · [Binds and F1](#binds-and-f1) · [Troubleshooting](#errors-and-crashes)
 
-This guide covers v3.6.0. For the current GitHub download, see the [v3.5.2 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.2/GUIDE.md).
+This guide covers v3.7.0. The [v3.5.2 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.2/GUIDE.md) is available for older installations.
 
 Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe calendar for the Steam version of Rust on Windows x64. Requires .NET Framework 4.8.
 

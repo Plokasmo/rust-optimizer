@@ -159,6 +159,8 @@ internal partial class Optimizer {
                 Get<Border>("SimplePanel").Visibility==Visibility.Visible,"Simple defaults to four tabs on legacy preferences");
             string original=File.ReadAllText(fixture);
             RenderTest("obj/Docs-simple.png",1060,764,0,2);
+            Tests.Check(nav.Where(b=>b.Visibility==Visibility.Visible).Select(b=>(string)b.Content)
+                .SequenceEqual(new[]{"Play","Wipe day","Crosshair","Binds"}),"Simple shows only the four core tabs in order");
             var before=ControlSettings();
             SetInterface(true);
             Tests.Check(advancedView && nav.All(b=>b.Visibility==Visibility.Visible) && before.SequenceEqual(ControlSettings()),

@@ -62,7 +62,8 @@ internal partial class Optimizer {
             "Close Rust to restore. Backups are specific to this installation.":"Undo the settings changed by one save. For several changes, start with the newest. A restore makes a backup too. Older snapshots restore all managed graphics settings.",out list);
         foreach(string backup in backups) {
             string path=backup;
-            string label=File.Exists(path+".keys")?"Undo "+File.ReadAllLines(path+".keys").Length+" changes":"Restore old graphics snapshot";
+            int count=File.Exists(path+".keys")?File.ReadAllLines(path+".keys").Length:-1;
+            string label=count<0?"Restore old graphics snapshot":"Undo "+count+(count==1?" change":" changes");
             if(path.EndsWith("-test.cfg")) label="Restore pre-test settings";
             Choice(list,d,File.GetLastWriteTime(path).ToString("yyyy-MM-dd   HH:mm:ss")+"     /     "+label,()=>{
                 if(Game.Running()) {Alert("Close Rust before restoring.");return;}
