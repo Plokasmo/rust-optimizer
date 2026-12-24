@@ -83,7 +83,7 @@ gh api -X DELETE "$api/releases/assets/$($transport.id)"
 $expected.Remove('DesktopSource.bundle')
 $final=Read-ReviewedDraft
 if ($final.id -ne $draft.id) {throw 'Draft changed during publication'}
-$published=gh api -X PATCH "$api/releases/$($draft.id)" -F draft=false -f "target_commitish=$commit" -f make_latest=true | ConvertFrom-Json
+$published=gh api -X PATCH "$api/releases/$($draft.id)" -F draft=false -f "tag_name=$tag" -f "target_commitish=$commit" -f make_latest=true | ConvertFrom-Json
 if ($published.draft -or $published.tag_name -cne $tag -or (gh api "$api/git/ref/tags/$tag" --jq .object.sha) -cne $commit) {
     throw 'Check the release and tag'
 }
