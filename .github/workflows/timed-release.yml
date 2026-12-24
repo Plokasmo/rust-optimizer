@@ -71,7 +71,7 @@ jobs:
   release:
     needs: verify
     if: inputs.publish
-    environment: player-dec24-370
+    environment: desktop-dec24-370
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

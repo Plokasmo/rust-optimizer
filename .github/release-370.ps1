@@ -15,10 +15,10 @@ if ($Publish) {
     if ($left -gt 15) {Start-Sleep -Seconds ($left-15)}
 }
 $expected=@{
-    'RustOptimizer.msi'='2c8eb181b3b8451fc89363ad607906ed83b468083dbd41285d2a605f5615d952'
-    'RustOptimizer.zip'='0cba636390fe121d18f3cecc0abfb6b82815c8a2e88eec0a9212234603f0cd2a'
-    'SHA256SUMS.txt'='3089df07b43446af0fbb71b60b26119b6dee0a49a18e99336a17128745be6fa7'
-    'PlayerSource.bundle'=$env:BUNDLE_SHA
+    'RustOptimizer.msi'='b1ac0a75ed933402fb00957d60f2928fbc778ce14ca992617a4a63f8a158a1a9'
+    'RustOptimizer.zip'='edc61113632511d74da56fead595101a75902b68e921cbcf34a4f8a54071780a'
+    'SHA256SUMS.txt'='d3517c245499ead772c72f0ad7bc98276608dac3ce57bacc4529565bcd5cfd3b'
+    'DesktopSource.bundle'=$env:BUNDLE_SHA
 }
 function Read-ReviewedDraft {
     $all=gh api "$api/releases" | ConvertFrom-Json
@@ -49,7 +49,7 @@ foreach ($asset in $draft.assets) {
     Invoke-WebRequest "https://api.github.com/$api/releases/assets/$($asset.id)" -Headers $headers -OutFile $path
     if ((Get-FileHash $path).Hash -ne $expected[$asset.name]) {throw "File failed verification: $($asset.name)"}
 }
-$bundle=Join-Path $stage 'PlayerSource.bundle'
+$bundle=Join-Path $stage 'DesktopSource.bundle'
 git bundle verify $bundle
 $head=git bundle unbundle $bundle
 if ($head -isnot [string] -or $head -cnotmatch '^([a-f0-9]{40}) HEAD$') {throw 'Expected one candidate'}
@@ -78,9 +78,9 @@ for ($attempt=0;$attempt -lt 6;$attempt++) {
 }
 if ($attempt -eq 6) {throw 'Main did not advance to reviewed commit'}
 # Remove only this job's temporary transport file from the draft.
-$transport=$checked.assets | Where-Object name -CEQ 'PlayerSource.bundle'
+$transport=$checked.assets | Where-Object name -CEQ 'DesktopSource.bundle'
 gh api -X DELETE "$api/releases/assets/$($transport.id)"
-$expected.Remove('PlayerSource.bundle')
+$expected.Remove('DesktopSource.bundle')
 $final=Read-ReviewedDraft
 if ($final.id -ne $draft.id) {throw 'Draft changed during publication'}
 $published=gh api -X PATCH "$api/releases/$($draft.id)" -F draft=false -f "target_commitish=$commit" -f make_latest=true | ConvertFrom-Json
