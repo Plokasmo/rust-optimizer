@@ -12,7 +12,7 @@ on:
         default: false
 
 concurrency:
-  group: desktop-release-370
+  group: desktop-release-381
   cancel-in-progress: false
 
 # Draft assets require write access. Only the two verification steps receive a
@@ -35,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BUNDLE_SHA: ${{ inputs.bundle }}
-        run: ./.github/release-370.ps1
+        run: ./.github/timed-release.ps1
       - name: Build from the reviewed commit and test both editions
         env:
           DOTNET_ROLL_FORWARD: Major
@@ -56,12 +56,12 @@ jobs:
             $process=Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @('/i',('"'+$msi+'"'),'/qn','/norestart') -WindowStyle Hidden -Wait -PassThru
             if ($process.ExitCode) {throw "Install failed for $file with exit code $($process.ExitCode)"}
             if ($file -eq 'previous.msi') {
-              if ((Get-Item $app).VersionInfo.FileVersion -ne '3.5.2.0') {throw 'Wrong base version'}
+              if ((Get-Item $app).VersionInfo.FileVersion -ne '3.8.0.0') {throw 'Wrong base version'}
               New-Item -ItemType Directory -Force -Path (Split-Path $prefs) | Out-Null
               Set-Content -LiteralPath $prefs -Value 'preserve me' -NoNewline
             }
           }
-          if ((Get-Item $app).VersionInfo.FileVersion -ne '3.7.0.0' -or (Get-Content $prefs -Raw) -ne 'preserve me') {throw 'Upgrade failed'}
+          if ((Get-Item $app).VersionInfo.FileVersion -ne '3.8.1.0' -or (Get-Content $prefs -Raw) -ne 'preserve me') {throw 'Upgrade failed'}
           Expand-Archive -LiteralPath "$stage/RustOptimizer.zip" -DestinationPath "$stage/zip"
           foreach ($file in 'Rust Optimizer.exe','Ethernet.ps1','README.md','PRIVACY.md','LICENSE') {
             if ((Get-FileHash "$stage/zip/$file").Hash -ne (Get-FileHash (Join-Path (Split-Path $app) $file)).Hash) {throw "Mismatch in $file"}
@@ -71,16 +71,16 @@ jobs:
   release:
     needs: verify
     if: inputs.publish
-    environment: desktop-dec24-370
+    environment: desktop-dec28-381
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - name: Recheck and publish at 19:54 UTC on December 24
+      - name: Recheck and publish at 17:00 UTC on December 28
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           BUNDLE_SHA: ${{ inputs.bundle }}
-        run: ./.github/release-370.ps1 -Publish
+        run: ./.github/timed-release.ps1 -Publish

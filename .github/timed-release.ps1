@@ -5,19 +5,19 @@ $ProgressPreference='SilentlyContinue'
 $PSNativeCommandUseErrorActionPreference=$true
 $repo='Plokasmo/rust-optimizer'
 $api="repos/$repo"
-$tag='v3.7.0'
+$tag='v3.8.1'
 if ($env:GITHUB_REPOSITORY -cne $repo -or $env:GITHUB_REF -cne 'refs/heads/main' -or
     $env:GITHUB_ACTOR -cne 'Plokasmo' -or $env:BUNDLE_SHA -cnotmatch '^[0-9a-f]{64}$') {throw 'Unexpected dispatch'}
-$when=[DateTimeOffset]::Parse('2026-12-24T19:54:00Z')
+$when=[DateTimeOffset]::Parse('2026-12-28T17:00:00Z')
 if ($Publish) {
     $left=[Math]::Ceiling(($when-[DateTimeOffset]::UtcNow).TotalSeconds)
     if ($left -gt 900) {throw 'Deployment gate opened too early'}
     if ($left -gt 15) {Start-Sleep -Seconds ($left-15)}
 }
 $expected=@{
-    'RustOptimizer.msi'='b1ac0a75ed933402fb00957d60f2928fbc778ce14ca992617a4a63f8a158a1a9'
-    'RustOptimizer.zip'='edc61113632511d74da56fead595101a75902b68e921cbcf34a4f8a54071780a'
-    'SHA256SUMS.txt'='d3517c245499ead772c72f0ad7bc98276608dac3ce57bacc4529565bcd5cfd3b'
+    'RustOptimizer.msi'='2ce148a20d7222ceb29c2a292cccc1ca4f004db2296d91b8d5a8ac5401fca6d3'
+    'RustOptimizer.zip'='93abb70f5d15bf5cfd185ce25b279ad518946da47a8e3966d8610b94f955016d'
+    'SHA256SUMS.txt'='0909432bcfe770e188a0db7b5da0e4d1f46bb5f30fb96f6db6fc05d8ae4f075e'
     'DesktopSource.bundle'=$env:BUNDLE_SHA
 }
 function Read-ReviewedDraft {
@@ -36,7 +36,7 @@ function Read-ReviewedDraft {
 }
 function Confirm-Base {
     if ((gh api "$api/commits/main" --jq .sha) -cne $env:GITHUB_SHA -or
-        (gh api "$api/releases/latest" --jq .tag_name) -cne 'v3.5.2' -or
+        (gh api "$api/releases/latest" --jq .tag_name) -cne 'v3.8.0' -or
         (gh api "$api/git/matching-refs/tags/$tag" --jq '.[].ref') -contains "refs/tags/$tag") {throw 'The release base changed'}
 }
 Confirm-Base
@@ -56,13 +56,13 @@ if ($head -isnot [string] -or $head -cnotmatch '^([a-f0-9]{40}) HEAD$') {throw '
 $commit=$Matches[1]
 if ((git show -s --format=%P $commit) -cne $env:GITHUB_SHA -or
     (git diff --name-only $env:GITHUB_SHA $commit -- .github) -or
-    (git show "${commit}:app.manifest" | Out-String) -notmatch 'assemblyIdentity version="3\.7\.0\.0"') {throw 'Unexpected source changes'}
+    (git show "${commit}:app.manifest" | Out-String) -notmatch 'assemblyIdentity version="3\.8\.1\.0"') {throw 'Unexpected source changes'}
 git diff --check $env:GITHUB_SHA $commit
 "Verified the draft and source $commit."
 if (!$Publish) {
     $old=Join-Path $stage 'previous.msi'
-    Invoke-WebRequest "https://github.com/$repo/releases/download/v3.5.2/RustOptimizer.msi" -OutFile $old
-    if ((Get-FileHash $old).Hash -ne '99c6dc17389c3dd0083ec0af0da815d3637d8e102a00dcde647d4310086f8418') {throw 'Unexpected previous installer'}
+    Invoke-WebRequest "https://github.com/$repo/releases/download/v3.8.0/RustOptimizer.msi" -OutFile $old
+    if ((Get-FileHash $old).Hash -ne 'b772560926a32b3c0eee19466a105aa4314314e4d78b48db9b57defcd1946f1d') {throw 'Unexpected previous installer'}
     git checkout --detach $commit
     return
 }
