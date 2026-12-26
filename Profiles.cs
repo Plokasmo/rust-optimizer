@@ -151,7 +151,7 @@ internal class Store {
                 var touched=File.ReadAllLines(restore+".keys");
                 // Older Competitive backups also changed the sampling filter at half scale.
                 keys=Profiles.Managed().Concat(new[]{new Setting("Scale sampling","graphics.renderscalesampling","")})
-                    .Where(s=>touched.Contains(s.Key));
+                    .Concat(NewEngine.Plan(true)).Where(s=>touched.Contains(s.Key)).GroupBy(s=>s.Key).Select(g=>g.First());
             }
             plan=keys.Where(s=>saved.Has(s.Key)).Select(s=>new Setting(s.Name,s.Key,saved.Get(s.Key))).ToList();
         }

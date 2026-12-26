@@ -11,6 +11,74 @@ using System.Windows.Media.Imaging;
 
 namespace RustV3 {
 internal partial class Optimizer {
+    internal void CheckNewEngine(string fixture,UpdatePackage release) {
+        timer.Stop();
+        var original=File.ReadAllBytes(fixture);
+        var prefs=File.ReadAllBytes(Prefs);
+        string runtime=Path.Combine(home,@"bin\win-x64\RustNative.dll");
+        string defaults=Path.Combine(home,@"data\streaming\default_graphics.cfg");
+        Directory.CreateDirectory(Path.GetDirectoryName(runtime));
+        Directory.CreateDirectory(Path.GetDirectoryName(defaults));
+        try {
+            var low=NewEngine.Plan(true);
+            var balanced=NewEngine.Plan(false);
+            Tests.Check(low.Select(s=>s.Key).Distinct().Count()==low.Count &&
+                low.Single(s=>s.Key=="graphics.fov").Value=="90" && low.Single(s=>s.Key=="graphics.drawdistance").Value=="1500" &&
+                low.Single(s=>s.Key=="mesh.quality").Value=="0" && low.Single(s=>s.Key=="effects.maxgibs").Value=="0",
+                "New engine Competitive keeps sightlines and strips detail");
+            Tests.Check(balanced.All(s=>s.Key!="graphics.fov") && balanced.Single(s=>s.Key=="mesh.quality").Value=="35" &&
+                new[]{low,balanced}.All(p=>p.Single(s=>s.Key=="graphics.renderscale").Value=="1" &&
+                p.Single(s=>s.Key=="fps.limit").Value=="0"),"New engine Balanced keeps full scale, low detail and current FOV");
+            File.WriteAllText(runtime,"fixture");
+            Tests.Check(!NewEngine.Installed(fixture),"New engine requires both runtime and data markers");
+            File.WriteAllText(defaults,"fixture");
+            string sample=String.Join("\n",low.Select(s=>s.Key+" \""+(s.Value=="False"?"True":s.Value=="True"?"False":"5")+"\""))+
+                "\nuntouched.value \"original\"\n";
+            File.WriteAllText(fixture,sample);
+            hw=new Hardware{Cpu="AMD Ryzen 5 7600",Gpu="NVIDIA GeForce RTX 4060",Ram=16,PhysicalMB=16000,Vram=8,Threads=12};
+            display=new Display{Width=1920,Height=1080,NativeW=1920,NativeH=1080,Hz=144};
+            display.Modes.Add("1920x1080");
+            ShowHardware();SetInterface(true);
+            LoadConfig();Refresh();
+            engineLow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            RenderTest("obj/Engine-small.png",910,720);
+            RenderTest("obj/Docs-engine.png",1060,800);
+            var keysFile=Path.Combine(home,"cfg","keys.cfg");
+            File.WriteAllText(keysFile,"bind h +hoverloot\nbind mouse0 +attack\nbind f1 consoletoggle\n");
+            try {
+                RunPreview("bind mouse4 hoverloot");
+                RenderTest("obj/Docs-hover.png",1060,800,7);
+                Tests.Check(pendingBind.Line=="bind mouse4 +hoverloot" && bindSave.IsEnabled && bindTips.Visibility==Visibility.Visible &&
+                    terminalPanel.Visibility==Visibility.Collapsed,"Hover Loot works on new engine with a simple preview");
+            } finally {File.Delete(keysFile);Navigate(0);}
+            Tests.Check(newEngine && !advancedView && profile>=0 && ProfileName=="Competitive" && nav.Count(n=>n.Visibility==Visibility.Visible)==3 &&
+                Get<Grid>("RegularPanel").Visibility==Visibility.Collapsed && LaunchArguments(true)=="" && LaunchArguments(false)=="",
+                "New engine has two presets, three tabs and no optimizer startup flags");
+            Tests.Check(File.ReadAllText(fixture)==sample && File.ReadAllLines(Prefs).Contains("engine=competitive"),"New engine selection is local");
+            Apply();
+            Tests.Check(low.All(s=>cfg.Get(s.Key)==s.Value) && cfg.Get("untouched.value")=="original","New engine changes apply to the temporary copy only");
+            var snapshot=store.Backups().First();
+            Write(null,snapshot,null);
+            Tests.Check(File.ReadAllText(fixture)==sample,"New engine restores all edited fields including engine-only settings");
+            engineBalanced.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Tests.Check(ProfileName=="Balanced" && !Plan().Any(s=>s.Key=="graphics.fov"),"New engine Balanced selection drives the actual plan");
+            File.Delete(runtime);LoadConfig();Refresh();
+            Tests.Check(!newEngine && advancedView && nav.All(n=>n.Visibility==Visibility.Visible),"New engine returns to the previous Unity interface");
+            active=true;
+            available=release;ShowUpdateOffer();
+            Tests.Check(!UpdateBusy && Get<Border>("UpdateOffer").Visibility==Visibility.Visible &&
+                T("OfferTitle").Text.Contains(release.Version.ToString()),"Update available while Rust is active without a game restart");
+            B("Stay").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Tests.Check(available==release && Get<Border>("UpdateOffer").Visibility==Visibility.Collapsed && !installing,
+                "Update dismissal keeps this version running without downloading");
+            queued=true;Tests.Check(UpdateBusy,"Update protects queued settings");queued=false;
+            available=null;ShowUpdateOffer();
+            Tests.Check(Get<Border>("UpdateOffer").Visibility==Visibility.Collapsed,"Update banner hidden on current version");
+        } finally {
+            File.Delete(runtime);File.Delete(defaults);
+            File.WriteAllBytes(fixture,original);File.WriteAllBytes(Prefs,prefs);
+        }
+    }
     internal void Exercise(string file) {
         timer.Stop();
         Navigate(3);
@@ -1074,7 +1142,7 @@ internal static partial class Tests {
         if(!success) throw new Exception(msg);
         checks++;Console.WriteLine("PASS  "+msg);
     }
-    static void CheckUpdatesAndLogs(string root) {
+    static UpdatePackage CheckUpdatesAndLogs(string root) {
         string hash="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
         string json=@"{""tag_name"":""v3.10.0"",""draft"":false,""prerelease"":false,""assets"":[{""name"":""RustOptimizer.msi"",""size"":3,""digest"":""sha256:"+hash+
             @""",""browser_download_url"":""https://github.com/Plokasmo/rust-optimizer/releases/download/v3.10.0/RustOptimizer.msi""}]}";
@@ -1124,6 +1192,7 @@ internal static partial class Tests {
             foreach(var file in Directory.GetFiles(folder)) File.Delete(file);
             Directory.Delete(folder);
         }
+        return upgrade;
     }
     [STAThread] public static int Main(string[] args) {
         try {
@@ -1137,7 +1206,7 @@ internal static partial class Tests {
             }
             string root=Path.Combine(Path.GetTempPath(),"rov3-tests-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
-            CheckUpdatesAndLogs(root);
+            var sampleUpdate=CheckUpdatesAndLogs(root);
             CheckDiagnostics(root);
             CheckBindings(root);
             CheckSightFiles(root);
@@ -1250,6 +1319,7 @@ internal static partial class Tests {
             }
             File.WriteAllText(fixture,sample);
             File.WriteAllLines(Path.Combine(root,"preferences.txt"),new[]{fixture,"2","0","1440","1080","0"});
+            new Optimizer(root,()=>false).CheckNewEngine(fixture,sampleUpdate);
             var profileUi=new Optimizer(root,()=>false);
             profileUi.CheckDiagnosticsPage(fixture);
             profileUi.CheckProfiles(fixture);
@@ -1257,6 +1327,8 @@ internal static partial class Tests {
             var ui=new Optimizer(root,()=>FakeRunning,p=>Arguments=p.Arguments);
             ui.Exercise(fixture);
             foreach(var path in st.Backups()) {File.Delete(path);File.Delete(path+".keys");}
+            var keyBackups=Path.Combine(root,"Key backups");
+            if(Directory.Exists(keyBackups)) foreach(var path in Directory.GetFiles(keyBackups,"*.bak",SearchOption.AllDirectories)) File.Delete(path);
             File.Delete(fixture);
             File.Delete(Path.Combine(plugin,"nvngx_dlss.dll"));
             File.Delete(Path.Combine(root,"preferences.txt"));

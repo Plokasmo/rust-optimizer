@@ -8,6 +8,8 @@ namespace RustV3 {
 internal static partial class Tests {
     static void CheckBindings(string root) {
         Check(BindLine.Parse(" BIND H Bandage 2 ").Line=="bind h craft.add -2072273936 2","bind bandage alias expands to the Rust item ID and quantity");
+        Check(BindLine.Parse("bind mouse4 hoverloot").Line=="bind mouse4 +hoverloot" &&
+            BindLine.Parse("bind mouse3 +hoverloot").Action=="+hoverloot","Hover Loot accepts either side button");
         Check(BindLine.Parse("bind mouse3 tc").Line=="bind mouse3 craft.add -97956382 1","bind TC to a side mouse button");
         Check(BindLine.Parse("bind p \"craft.add -97956382 1\"").Line==BindLine.Parse("bind p tc").Line,"bind quoted craft from F1 normalizes");
         Check(BindLine.Parse("tc").Line=="craft.add -97956382 1" && !BindLine.Parse("tc").IsBind,"bind terminal separates one-time crafting from hotkeys");
@@ -20,7 +22,7 @@ internal static partial class Tests {
             var line=BindLine.Parse(cmd);
             Check(!line.IsBind && BindLine.Parse(line.Line).Line==line.Line && !RustConsole.SafeLine(line.Line),"bind terminal round trip for "+cmd);
         }
-        foreach(var cmd in new[]{"", "kill", "bind k kill", "bind f1 clear","bind f1 kill","bind f1 tc","bind [leftshift+f1] kill",
+        foreach(var cmd in new[]{"", "kill","hoverloot","+hoverloot","bind mouse4 +hoverloot;kill", "bind k kill", "bind f1 clear","bind f1 kill","bind f1 tc","bind [leftshift+f1] kill",
             "bind h consoletoggle","bind mouse0 run","bind w tc","bind x exec cfg","bind h tc 0","tc -1","bandage 11","bind p tc 2;kill",
             "perf 2\nquit","combatlog;kill","craft.add 42 1","bind p \"\";quit","global.exec test.cfg","client.connect 127.0.0.1:28015",
             "bind p bandage 1 1","bind [leftshift+k] kill;kill","bind k writecfg",new string('a',121)}) {
@@ -98,6 +100,12 @@ internal partial class Optimizer {
                 Tests.Check(pendingBind.Recipe==BindRecipe.All[i] && BindLine.Parse(pendingBind.Line).Line==pendingBind.Line,
                     "bind picker round trip for "+BindRecipe.All[i].Name);
             }
+            RunPreview("bind mouse4 hoverloot");
+            Tests.Check(pendingBind.Line=="bind mouse4 +hoverloot" && !bindQuantity.IsEnabled && bindSave.IsEnabled,"Hover Loot picks the front side button");
+            keySnapshot.Apply(pendingBind,()=>false);
+            LoadBinds();
+            Tests.Check(!bindSave.IsEnabled && keySnapshot.Current("h")=="+hoverloot" && keySnapshot.Current("mouse4")=="+hoverloot","Hover Loot preserves a second binding and prevents duplicate edits");
+            keySnapshot.Undo(()=>false);LoadBinds();
             RunPreview("bind mouse4 bandage 4");
             Tests.Check(bindQuantity.SelectedIndex==3 && pendingBind.Key=="mouse4" && bindSave.IsEnabled,"bind terminal updates picker and preview");
             commandEntry.Text="quit";

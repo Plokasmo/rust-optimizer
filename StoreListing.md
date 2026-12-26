@@ -31,7 +31,8 @@ Graphics backups and preferences stay on your PC. Restore changes and export any
 - Switch between Simple and Advanced without losing your settings.
 - Compare Performance, Quality, Balanced and Competitive in the same scene.
 - Review changes, save a backup and restore previous graphics settings.
-- Find unused keys and create one-press crafting shortcuts.
+- Find unused keys and set up Hover Loot or crafting shortcuts.
+- Use Competitive or Balanced in the compact new engine beta layout.
 - Preview a custom crosshair that hides when you aim.
 - Filter upcoming wipes by region and check server latency.
 

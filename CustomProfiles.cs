@@ -211,7 +211,7 @@ internal partial class Optimizer {
         if(data.Length>=5) savedTuning=data[4];
         if(data.Length>=6) motion.Decode(data[5]);
     }
-    string ProfileName {get{return custom==null?Profiles.Names[profile]:custom.Name;}}
+    string ProfileName {get{return newEngine?EngineName:custom==null?Profiles.Names[profile]:custom.Name;}}
     ProfileFile CaptureProfile() {
         return new ProfileFile {
             Id=custom==null?null:custom.Id, Name=custom==null?"My "+Profiles.Names[profile]:custom.Name,

@@ -283,6 +283,7 @@ internal partial class Optimizer {
     }
     // When Steam has a saved line, use it once. Do not silently override a changed resolution.
     string LaunchArguments(bool optimize) {
+        if(newEngine) return "";
         string flags=PlayFlags(optimize);
         string folder=Path.Combine(home,"Steam");
         if(!Directory.Exists(folder) || !Directory.EnumerateFiles(folder,"*.undo").Any()) return " "+flags;

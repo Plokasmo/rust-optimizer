@@ -12,6 +12,14 @@ Compare four graphics profiles in **Rust**, see how each affects average FPS and
 
 **Simple** starts on Play. Choose a suggested profile, preview a bind, browse wipe times or design a crosshair. **[Advanced](docs/game-profile.png)** opens all eight tabs, including custom resolution, automatic commands, benchmarks and PC & Steam. Your mode is saved when you switch.
 
+## New engine beta
+
+The same download detects the new engine from the selected Rust installation. Open **Play** for Competitive or Balanced. Both target high FPS at 100% render scale. The compact interface also includes **Crosshair** and **Binds**. The Unity version keeps its regular Simple and Advanced modes.
+
+![Two new engine profiles and a preview of the selected settings](docs/new-engine.png)
+
+[New engine settings](GUIDE.md#new-engine-beta) · [Updating while Rust runs](GUIDE.md#updates-logs-and-windows-protection)
+
 ## First launch
 
 1. Run Rust once and close it so the game creates its settings file.
@@ -35,9 +43,11 @@ All four use 100% render scale. The hardware scan suggests a starting point. For
 
 ## Binds and the F1 terminal
 
+Select **Hover Loot** to use the front side mouse button by default. Hold the button and move over the items you want. Choose Mouse 3 if your side buttons are reversed.
+
 Pick an action, choose a key and check what it would replace. **Find free key** suggests an unused key. **Saved keys** lets you search your existing shortcuts.
 
-![Binds tab showing a bandage shortcut, a conflict with hover loot and the F1 command preview](docs/binds.png)
+![Hover Loot selected on the front side mouse button in the new engine interface](docs/binds.png)
 
 Try `bind h bandage 2` or `bind p tc` in the optimizer. **Enter** previews the Rust command. With Rust closed, **Save bind** backs up your file. In game, **Send to F1** asks before sending the command. See the [shortcut guide](GUIDE.md#binds-and-f1) for the complete list, live input and undo.
 

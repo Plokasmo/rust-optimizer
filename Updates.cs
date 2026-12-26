@@ -175,6 +175,13 @@ internal partial class Optimizer {
     }
     void QuickStart() {
         StackPanel steps;
+        if(newEngine) {
+            var how=Dialog("New engine","Choose Competitive for the lowest detail, or Balanced for clearer objects. Both use 100% render scale.",out steps);
+            steps.Children.Add(Label("Review changes lists the settings in your game file. Save settings makes a backup. Optimize & play starts Rust through Steam without adding display flags.",14));
+            steps.Children.Add(Rule());
+            steps.Children.Add(Label("Choose Binds → Hover Loot to assign a side button. Check what it replaces before saving. Use Backups for graphics and Undo bind for keys.",14));
+            how.ShowDialog();return;
+        }
         var d=Dialog("Quick start",store==null?"Start Rust once and close it. Use Find Rust settings to choose Rust’s cfg\\client.cfg.":
             "Your Rust settings file is connected. You can try different profiles before saving.",out steps);
         d.Height=Math.Min(525,win.ActualHeight);
@@ -233,9 +240,16 @@ internal partial class Optimizer {
             button.Content=available==null?"Updates":"Update ready";
             button.Foreground=available==null?Brushes.White:ColorOf("91EFC7");
             button.ToolTip=updateStatus;
+            ShowUpdateOffer();
             if(manual && win.IsLoaded && !comparing) Flash(updateStatus);
         }
     }
+    // An inline offer never takes focus away from Rust. Dismissal is session-only.
+    void ShowUpdateOffer() {
+        Get<Border>("UpdateOffer").Visibility=available==null?Visibility.Collapsed:Visibility.Visible;
+        if(available!=null) T("OfferTitle").Text="Update to "+available.Version+"?   ·   Installed "+Release.Number;
+    }
+    bool UpdateBusy {get{return comparing || savingPc || queued || joinCancel!=null || bindSending!=null || checkingLink || measuring || reading;}}
     void UpdatesMenu() {
         if(checking) {Flash("Checking GitHub. You can keep using the app.");return;}
         StackPanel list;
@@ -244,7 +258,7 @@ internal partial class Optimizer {
         list.Children.Add(Label("RUST OPTIMIZER checks for stable releases from Plokasmo/rust-optimizer on GitHub every time it opens.",14));
         list.Children.Add(Rule());
         if(available!=null) {
-            list.Children.Add(Label("This will download the Windows installer, check it against GitHub’s SHA-256 digest and close the optimizer. Windows may ask for approval. Only continue if you trust the publisher.",14));
+            list.Children.Add(Label("This will download the Windows installer, check it against GitHub’s SHA-256 digest and close the optimizer. Rust can stay open. Windows may ask for approval. Only continue if you trust the publisher.",14));
             list.Children.Add(Label("Your backups stay in place. Reopen RUST OPTIMIZER from Start. A portable copy stays in its original folder.",14));
             list.Children.Add(Rule());
             var get=Choice(list,d,"Download and open installer",InstallUpdate);
@@ -255,8 +269,8 @@ internal partial class Optimizer {
     }
     async void InstallUpdate() {
         if(available==null || installing) return;
-        if(comparing || savingPc || queued || joinCancel!=null || checkingLink || measuring || reading || running()) {
-            Alert("Close Rust and finish any tests, queued changes or scheduled joins before updating.");return;
+        if(UpdateBusy) {
+            Alert("Finish or cancel active tests, saves, queued changes and scheduled joins first. Rust can stay open.");return;
         }
         installing=true;
         var root=(UIElement)win.Content;
@@ -266,6 +280,7 @@ internal partial class Optimizer {
             B("Updates").Content="Downloading…";
             Flash("Downloading and checking the Windows installer…");
             string file=await Task.Run(()=>available.Download(home));
+            if(UpdateBusy) {Flash("Finish active tasks and try again. Rust can stay open.");return;}
             using(var locked=File.OpenRead(file)) {
                 available.Verify(locked);
                 Process.Start(new ProcessStartInfo(file){UseShellExecute=true});

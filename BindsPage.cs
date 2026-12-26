@@ -26,7 +26,7 @@ internal partial class Optimizer {
     KeyFile keySnapshot;
     CancellationTokenSource bindSending;
     static readonly FontFamily ConsoleFont=new FontFamily("Consolas");
-    const string CommandHelp="bind h bandage 2   •   bind p tc   •   bind x run\nbind f1 combatlog   •   bind h clear   •   perf 1\nTry bag, plan, hammer or lock. Use ↑ for history.";
+    const string CommandHelp="bind h bandage 2   •   bind p tc   •   bind x run\nbind f1 combatlog   •   bind h clear   •   perf 1\nbind mouse4 +hoverloot   •   ↑ for history";
 
     void BuildBinds() {
         var root=Get<StackPanel>("BindPage");
@@ -50,7 +50,7 @@ internal partial class Optimizer {
         tips.Children.Add(Label("3   Review and save",15,true));
         tips.Children.Add(Label("Close Rust for a backup. With Rust open, confirm the command and check the result in F1.",14));
         bindRecipe=SightCombo("Choose an action",BindRecipe.All.Select(r=>r.Name).ToArray());
-        bindKey=SightCombo("Shortcut key",BindLine.Keys.Select(k=>k.ToUpperInvariant()).ToArray());
+        bindKey=SightCombo("Shortcut key",BindLine.Keys.Select(k=>k=="mouse4"?"Mouse 4 · front":k=="mouse3"?"Mouse 3 · rear":k.ToUpperInvariant()).ToArray());
         bindQuantity=SightCombo("Items per press",Enumerable.Range(1,10).Select(n=>n.ToString()).ToArray());
         bindQuantity.MinWidth=bindKey.MinWidth=72;
         bindQuantity.SelectedIndex=0;
@@ -67,8 +67,11 @@ internal partial class Optimizer {
         keys.Children.Add(keyLabel);keys.Children.Add(bindKey);
         counts.Children.Add(amount);counts.Children.Add(bindQuantity);
         bindHelp=Label("",14);bindHelp.MinHeight=42;left.Children.Add(bindHelp);
-        var shortcuts=Strip(SightButton("Bandage",()=>PickBind(0)),SightButton("TC",()=>PickBind(1)),
-            SightButton("Auto-run",()=>PickBind(6)),SightButton("F1 log",()=>PickBind(8)));
+        var shortcuts=new WrapPanel();
+        foreach(var shortcut in new[]{SightButton("Hover Loot",()=>PickBind(Array.FindIndex(BindRecipe.All,r=>r.Action=="+hoverloot"))),
+            SightButton("Bandage",()=>PickBind(0)),SightButton("TC",()=>PickBind(1)),SightButton("Auto-run",()=>PickBind(6)),SightButton("F1 log",()=>PickBind(8))}) {
+            shortcut.Padding=new Thickness(7,6,7,6);shortcut.Margin=new Thickness(0,0,5,4);shortcuts.Children.Add(shortcut);
+        }
         shortcuts.Margin=new Thickness(0,8,0,0);left.Children.Add(shortcuts);
         var mode=Label("PREVIEW ONLY",11,true);mode.Foreground=ColorOf("FFA48F");
         right.Children.Add(Pair(Label("F1 terminal",17,true),mode,9));
@@ -87,7 +90,7 @@ internal partial class Optimizer {
         right.Children.Add(Strip(SightButton("Combat log",()=>RunPreview("combatlog")),SightButton("Ping",()=>RunPreview("ping")),
             SightButton("FPS",()=>RunPreview("perf 1")),SightButton("Writecfg",()=>RunPreview("writecfg")),SightButton("Help",()=>RunPreview("help"))));
         TerminalLine("Type help or try one of these commands.",true);
-        TerminalLine("bind h bandage 2     bind p tc\nbind x run           bind f1 combatlog");
+        TerminalLine("bind h bandage 2     bind p tc\nbind mouse4 +hoverloot");
         var review=Card(root);((Border)review.Parent).Margin=new Thickness(0,14,0,0);
         bindMode=Label("",12,true);bindMode.Foreground=ColorOf("FF957F");
         bindPreview=Label("",16,true);bindPreview.FontFamily=ConsoleFont;bindPreview.Margin=new Thickness(0,4,0,0);
@@ -147,6 +150,7 @@ internal partial class Optimizer {
         bindKey.SelectedIndex=Array.IndexOf(BindLine.Keys,item.Key);
         bindKey.IsEnabled=item.Key!="f1";
         bindQuantity.IsEnabled=item.Craft;bindQuantity.SelectedIndex=0;
+        ((StackPanel)bindQuantity.Parent).Visibility=item.Craft?Visibility.Visible:Visibility.Collapsed;
         bindingUi=false;
         SelectBind();
     }

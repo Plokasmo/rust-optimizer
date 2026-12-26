@@ -208,6 +208,18 @@
    <Border VerticalAlignment="Bottom" Background="#494044" Height="1"/>
   </Grid>
   <DockPanel Grid.Row="1">
+   <Border Name="UpdateOffer" DockPanel.Dock="Top" Background="#30201E" BorderBrush="#E45034" BorderThickness="4,0,0,0" Padding="25,11,29,11" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite">
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="14,0,0,0">
+      <Button Name="Stay" Style="{StaticResource Small}" Content="Stay on this version" Margin="0,0,10,0" Padding="14,8"/>
+      <Button Name="GetUpdate" Style="{StaticResource Primary}" Content="Update now" Padding="16,8"/>
+     </StackPanel>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock Name="OfferTitle" FontSize="16" FontWeight="SemiBold" Foreground="#FFF1EA"/>
+      <TextBlock Name="OfferNote" TextWrapping="Wrap" Foreground="#E2CDCA" FontSize="13" Text="The installer closes the optimizer. Rust can stay open. The GitHub installer is unsigned."/>
+     </StackPanel>
+    </DockPanel>
+   </Border>
    <Border DockPanel.Dock="Top" Background="#17171A" BorderBrush="#39393B" BorderThickness="0,0,0,1" Padding="29,0" Height="48">
     <DockPanel LastChildFill="False">
      <StackPanel Name="MenuBar" Orientation="Horizontal"/>
@@ -217,7 +229,8 @@
    <ScrollViewer Name="Viewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <Grid Margin="29,17,29,17">
    <StackPanel x:Name="Editor">
-    <Grid Margin="0,5,0,0">
+    <StackPanel Name="EnginePanel" Visibility="Collapsed"/>
+    <Grid Name="RegularPanel" Margin="0,5,0,0">
      <Grid.ColumnDefinitions><ColumnDefinition Width="0.74*"/><ColumnDefinition Width="34"/><ColumnDefinition/></Grid.ColumnDefinitions>
      <StackPanel>
       <DockPanel>

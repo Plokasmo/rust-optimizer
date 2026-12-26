@@ -29,6 +29,7 @@ internal sealed class BindRecipe {
         new BindRecipe("Show FPS","f3","perf 1","Show the FPS counter in the bottom left."),
         new BindRecipe("Hide FPS","f4","perf 0","Turn the performance display off."),
         new BindRecipe("Respawn (F1 kill)","k","kill","Shift + key kills your Rust character. You drop your inventory. Use only if you intend to respawn."),
+        new BindRecipe("Hover Loot","mouse4","+hoverloot","Hold and move over items to loot. Try Mouse 3 if your side buttons are reversed.","hoverloot"),
         new BindRecipe("Remove a bind","h","","Free the selected key. Undo the last file edit to get its previous action back.")
     };
 }

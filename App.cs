@@ -94,10 +94,14 @@ internal partial class Optimizer {
         On("Errors",OpenIssues);
         UpdateErrorButton();
         On("Updates",UpdatesMenu);
+#if !STORE
+        On("GetUpdate",InstallUpdate);
+        On("Stay",()=>{Get<Border>("UpdateOffer").Visibility=Visibility.Collapsed;Activity.Log("Stayed on current release");});
+#endif
         if(Release.Store) B("Updates").ToolTip="Open Microsoft Store updates";
         win.PreviewKeyDown+=(s,e)=>{
             if(comparing || savingPc || installing) return;
-            if(e.Key==Key.P && Keyboard.Modifiers==ModifierKeys.Control && !queued) {
+            if(!newEngine && e.Key==Key.P && Keyboard.Modifiers==ModifierKeys.Control && !queued) {
                 e.Handled=true;Guard(ManageProfiles,"Profile editor");return;
             }
             if(e.Key==Key.E && Keyboard.Modifiers==ModifierKeys.Control) {
@@ -174,7 +178,7 @@ internal partial class Optimizer {
         active=running();
         InitPages();
         SetMode(aspect);
-        if(!File.Exists(Prefs)) Select(recommended);
+        if(!newEngine && !File.Exists(Prefs)) Select(recommended);
         timer.Interval=TimeSpan.FromSeconds(2);
         timer.Tick+=(s,e)=>Guard(Tick,queued?"Apply":"Background refresh");
         timer.Start();
@@ -186,7 +190,7 @@ internal partial class Optimizer {
             Directory.CreateDirectory(home);
             var lines=new[]{configPath,profile.ToString()}.Concat(ControlSettings()).Concat(new[]{lastServer,wipeRegion,wipeView,custom==null?"":custom.Id});
             if(custom!=null && priorSettings!=null) lines=lines.Concat(priorSettings);
-            File.WriteAllLines(Prefs,lines.Concat(new[]{advancedView?"view=advanced":"view=simple"}));
+            File.WriteAllLines(Prefs,lines.Concat(new[]{engineCompetitive?"engine=competitive":"engine=balanced",advancedPreference?"view=advanced":"view=simple"}));
             Activity.Log("Preferences saved");
         } catch(Exception e) {Activity.Error("Preferences",e);Flash("Could not save your app preferences. "+e.Message);}
     }
@@ -197,6 +201,7 @@ internal partial class Optimizer {
             var lines=File.ReadAllLines(Prefs);
             if(lines.Length<6) return;
             advancedView=lines.Last()=="view=advanced";
+            engineCompetitive=lines.Length>12 && lines[lines.Length-2]=="engine=competitive";
             if(lines.Length>=9) {
                 var previous=ServerTarget.Parse(lines[8]);
                 if(previous!=null) lastServer=previous.Endpoint;
@@ -237,7 +242,7 @@ internal partial class Optimizer {
             store=st;
             Activity.Log("Game settings loaded");
         } catch(Exception e) {Activity.Error("Load game settings",e);error=e.Message;}
-        finally {DetectUpscaling();}
+        finally {DetectUpscaling();CheckEngine();}
     }
     void DetectUpscaling() {
         supportsDlss=hw.CanDlss(configPath,cfg);
@@ -343,6 +348,7 @@ internal partial class Optimizer {
     string fsrStatus;
     bool Dlss {get{return upscale==0 && supportsDlss;}}
     List<Setting> Plan() {
+        if(newEngine) return NewEngine.Plan(engineCompetitive);
         bool dlss=Dlss;
         var plan=Profiles.Create(profile,dlss,upscale!=2 && !dlss,tuning.Plan(cfg,false,profile==3));
         if(custom!=null) custom.Adjust(plan);
@@ -352,6 +358,7 @@ internal partial class Optimizer {
         
         T("ConfigLabel").Text=store==null?"Find Rust settings   ›":"Rust settings found   ·   Change file";
         B("Browse").ToolTip=store==null?"Select cfg\\client.cfg":configPath+"\nClick to change";
+        if(newEngine) {RefreshEngine();State();return;}
         B("ActiveProfile").Visibility=custom==null?Visibility.Collapsed:Visibility.Visible;
         if(custom!=null) {
             T("CustomName").Text=custom.Name+"   ✓";
@@ -425,7 +432,7 @@ internal partial class Optimizer {
         T("GameStatus").Text=active?"Rust running":"Rust closed";
         Get<StackPanel>("Editor").IsEnabled=!queued;B("Browse").IsEnabled=!queued;
         B("Apply").IsEnabled=store!=null && CapValid || queued;
-        B("Launch").IsEnabled=!active && !queued && Valid && Game.SteamExe()!=null;
+        B("Launch").IsEnabled=!active && !queued && (newEngine || Valid) && Game.SteamExe()!=null;
         B("Boost").IsEnabled=B("Launch").IsEnabled && store!=null && CapValid;
         B("Boost").Visibility=active || queued?Visibility.Collapsed:Visibility.Visible;
         B("Launch").Visibility=page==3 && !manualBench?Visibility.Collapsed:B("Boost").Visibility;
@@ -435,14 +442,14 @@ internal partial class Optimizer {
         B("Restore").IsEnabled=store!=null && !queued;
         B("Apply").Content=queued?"Cancel queue":active?"Queue after exit":advancedView?"Apply game settings":"Save settings";
         string lead="",body="";bool warn=false;
-        if(queued) {lead=commandsOnly?"Commands queued":custom==null?ProfileName+" queued":"Custom profile queued";body="Keep the optimizer open. Changes will be saved after Rust exits and loaded on the next launch.";warn=true;}
+        if(queued) {lead=commandsOnly?"Commands queued":newEngine || custom==null?ProfileName+" queued":"Custom profile queued";body="Keep the optimizer open. Changes will be saved after Rust exits and loaded on the next launch.";warn=true;}
         else if(page==5) {lead="Wipe day";body="Wipe times use your PC clock. Check update delays with the server owner. A join request cannot reserve a slot.";}
         else if(page==6) {lead="Crosshair";body="Keep the optimizer open. For overlay visibility, use borderless mode. Check your server’s rules before playing.";}
-        else if(page==7) {lead="Binds";body=advancedView?"Use the buttons in Binds for shortcuts. Apply game settings only changes your graphics and auto commands.":"Review what the key currently does before saving a shortcut. Advanced mode includes the F1 terminal.";}
+        else if(page==7) {lead="Binds";body=newEngine?"Hover Loot uses the front side button by default. Review the current binding before saving.":advancedView?"Use the buttons in Binds for shortcuts. Apply game settings only changes your graphics and auto commands.":"Review what the key currently does before saving a shortcut. Advanced mode includes the F1 terminal.";}
         else if(store==null) {lead="Find Rust";body=error;warn=true;}
         else if(!CapValid) {lead="Check auto commands";body="Enter a cap between 30 and 240 FPS or pick another limit.";warn=true;}
         else if(active) {lead="Rust is running";body="Choose Queue after exit and leave the optimizer open. Your changes will load the next time Rust starts.";warn=true;}
-        else if(!Valid) {lead="Check resolution";body="Enter a valid width and height in Game profile before launching Rust.";warn=true;}
+        else if(!newEngine && !Valid) {lead="Check resolution";body="Enter a valid width and height in Game profile before launching Rust.";warn=true;}
         else if(page==0) {
             int changes=Plan().Count(s=>cfg.Has(s.Key) && cfg.Get(s.Key)!=s.Value);
             lead=changes==0?"Up to date":changes==1?"1 pending change":changes+" changes";
@@ -488,7 +495,7 @@ internal partial class Optimizer {
         if(store==null || !CapValid) return;
         commandsOnly=only;
         active=running();message="";State();
-        var selection=only?tuning.Plan(cfg,false,profile==3):Plan();
+        var selection=only && !newEngine?tuning.Plan(cfg,false,profile==3):Plan();
         Save();
         if(active) {
             pending=selection;queued=true;Activity.Log("Queued settings");finished=null;State();
@@ -497,16 +504,18 @@ internal partial class Optimizer {
     void Write(List<Setting> plan,string restore,Config reviewed) {
         string result;
         try {
+            if(NewEngine.Installed(configPath)!=newEngine) throw new IOException("Rust changed engine. Review the refreshed settings before saving.");
             var count=store.Apply(plan,restore,running,reviewed);
-            Activity.Log((restore!=null?"Restored":commandsOnly?"Commands":"Applied "+Profiles.Names[profile])+" changes="+count);
+            Activity.Log((restore!=null?"Restored":commandsOnly?"Commands":newEngine?"Applied new engine "+EngineName:"Applied "+Profiles.Names[profile])+" changes="+count);
             result=count==0?"Settings already match.":(restore!=null?"Backup restored.":commandsOnly?"Commands saved.":ProfileName+" applied.")+" "+count+" settings saved with a backup.";
         } finally {commandsOnly=false;pending=null;LoadConfig();active=running();message="";Refresh();}
         Flash(result+" Choose Launch only to play with the saved settings.");
     }
     void Launch(bool optimize) {
         if(running()) {active=true;State();return;}
-        if(queued || !Valid || optimize && (store==null || !CapValid)) return;
-        if(!display.Supported(Width,Height) && MessageBox.Show(win,"Windows did not list this size. Rust may choose a different resolution. Launch anyway?","Unlisted resolution",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes) return;
+        if(queued || (!newEngine && !Valid) || optimize && (store==null || !CapValid)) return;
+        if(NewEngine.Installed(configPath)!=newEngine) {LoadConfig();Refresh();Flash("Rust changed engine. Review your selection and launch again.");return;}
+        if(!newEngine && !display.Supported(Width,Height) && MessageBox.Show(win,"Windows did not list this size. Rust may choose a different resolution. Launch anyway?","Unlisted resolution",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes) return;
         string exe=Game.SteamExe();
         if(exe==null) {Alert("Steam not found. Copy the launch options to Steam manually.");return;}
         var args=LaunchArguments(optimize);
@@ -514,8 +523,8 @@ internal partial class Optimizer {
         if(optimize) Write(Plan(),null,cfg);
         if(running() || optimize && store==null) return;
         launchSteam(new ProcessStartInfo(exe,"-applaunch 252490"+args){UseShellExecute=false});
-        Activity.Log("Requested Steam launch "+Width+"x"+Height);
-        Flash((optimize?"Settings ready. ":"")+"Launch requested through Steam at "+Width+" × "+Height+". Confirm any prompt in Steam.");
+        Activity.Log("Requested Steam launch "+(newEngine?"new engine":Width+"x"+Height));
+        Flash((optimize?"Settings ready. ":"")+"Launch requested through Steam"+(newEngine?"":" at "+Width+" × "+Height)+". Confirm any prompt in Steam.");
     }
 }
 }

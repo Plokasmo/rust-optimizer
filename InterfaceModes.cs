@@ -4,12 +4,13 @@ using System.Windows.Controls;
 
 namespace RustV3 {
 internal partial class Optimizer {
-    bool advancedView;
+    bool advancedPreference;
+    bool advancedView {get{return !newEngine && advancedPreference;}set{advancedPreference=value;}}
     static bool AdvancedPage(int index) {return index>=1 && index<=4;}
     // View selection never changes the profile, commands, overlay, or queued plan.
     // Keep an invalid editor visible so players can correct it before switching.
     void SetInterface(bool advanced) {
-        if(advanced==advancedView || comparing || savingPc || installing || bindSending!=null) return;
+        if(newEngine || advanced==advancedView || comparing || savingPc || installing || bindSending!=null) return;
         if(!advanced && (!CapValid || !Valid)) {
             Navigate(!CapValid?1:0);
             Flash(!CapValid?"Fix the frame limit before switching to Simple.":"Choose Native or correct the screen size before switching to Simple.");
@@ -23,6 +24,11 @@ internal partial class Optimizer {
         Activity.Log(advanced?"Advanced view":"Simple view");
     }
     void ShowInterface() {
+        Get<StackPanel>("ViewMode").Visibility=Get<Grid>("RegularPanel").Visibility=newEngine?Visibility.Collapsed:Visibility.Visible;
+        Get<StackPanel>("EnginePanel").Visibility=newEngine?Visibility.Visible:Visibility.Collapsed;
+        nav[5].Visibility=newEngine?Visibility.Collapsed:Visibility.Visible;
+        B("Boost").ToolTip=newEngine?"Back up and save this preset, then start Rust with its own display settings.":"Back up and apply the profile and auto commands, then launch through Steam.";
+        B("Launch").ToolTip=newEngine?"Start Rust without adding launch options.":"Launch using your saved game settings and the selected resolution.";
         var more=advancedView?Visibility.Visible:Visibility.Collapsed;
         var less=advancedView?Visibility.Collapsed:Visibility.Visible;
         Highlight(B("Simple"),!advancedView);Highlight(B("Advanced"),advancedView);

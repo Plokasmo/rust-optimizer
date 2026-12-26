@@ -18,6 +18,8 @@ Use Windows x64, Windows PowerShell and .NET Framework 4.8. From the repository 
 
 ## Find the right code
 
+[NewEngine.cs](NewEngine.cs) detects the selected installation from its native runtime and graphics defaults. Test both profiles, engine transitions and selective restore against fixtures. Keep Unity startup flags and benchmark commands out of the beta presets.
+
 [InterfaceModes.cs](InterfaceModes.cs) switches between Simple and Advanced and keeps the selected game settings intact. For the [Store edition](STORE.md), run `.\Store.ps1 -Preview` with the Windows SDK installed. [StoreChecks.cs](StoreChecks.cs) exercises the Store-specific controls and renders screenshots with sample data.
 
 | Task | Start here | What to preserve |

@@ -75,11 +75,12 @@ internal partial class Optimizer {
         }
         Get<ScrollViewer>("Viewport").SizeChanged+=(s,e)=>UpdatePlanSummary();
         BuildCommands();BuildHealth();BuildBench();BuildPcPage();BuildWipes();BuildSightPage();BuildBinds();
-        ShowInterface();
+        BuildEnginePanel();ShowInterface();
         Navigate(0);
     }
     void UpdatePlanSummary() {
         var summary=T("PlanSummary");
+        if(newEngine) {summary.Text="New engine   /   "+EngineName;summary.ToolTip=summary.Text;return;}
         var resolution=Valid?Width+" × "+Height:"Check resolution";
         string full=ProfileName+"   /   "+resolution;
         double room=Get<ScrollViewer>("Viewport").ActualWidth-Get<StackPanel>("MenuBar").ActualWidth-76;
@@ -87,6 +88,7 @@ internal partial class Optimizer {
         summary.ToolTip=full;
     }
     void Navigate(int target) {
+        if(newEngine && target!=0 && target!=6 && target!=7) target=0;
         if(!advancedView && AdvancedPage(target)) {advancedView=true;ShowInterface();}
         page=target;Activity.Log("Page "+pages[target]);
         for(int i=0;i<pages.Length;i++) {
@@ -155,7 +157,7 @@ internal partial class Optimizer {
         cap.Children.Add(Label("F1 skips CPU affinity and renderer consolidation. Both require a restart. Live console changes have no backup."));
     }
     int CurrentCap {get{return profile==3?tuning.CompetitiveCap:tuning.CapMode;}}
-    bool CapValid { get {return CurrentCap!=3 || Limit(inputCap.Text,240,0)>=30;} }
+    bool CapValid { get {return newEngine || CurrentCap!=3 || Limit(inputCap.Text,240,0)>=30;} }
     void UpdateCommands() {
         if(tuning==null || applyCommands==null) return;
         var selected=tuning.Plan(cfg,false,profile==3);

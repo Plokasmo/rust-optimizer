@@ -85,7 +85,7 @@ $common += @('WipeBoard.cs','WipeDay.cs',$releaseSource,'InterfaceModes.cs')
 if ($StoreBuild) { $common += '/define:STORE' }
 $common += @('CustomProfiles.cs','ProfileEditor.cs','/r:System.Xml.Linq.dll')
 $common += @('Crosshair.cs','CrosshairOverlay.cs','CrosshairPage.cs','PixelEditor.cs')
-$common += @('ErrorViewer.cs','Bindings.cs','BindsPage.cs')
+$common += @('ErrorViewer.cs','Bindings.cs','BindsPage.cs','NewEngine.cs')
 & $compiler '/target:winexe' "/out:$exe" @common
 if ($LASTEXITCODE) {throw 'App compilation failed.'}
 Set-ReleaseSignature $exe

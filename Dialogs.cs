@@ -78,8 +78,8 @@ internal partial class Optimizer {
         var plan=queued?pending:Plan();
         int count=plan.Count(v=>cfg.Has(v.Key) && cfg.Get(v.Key)!=v.Value);
         string info=store==null?"Preview only. Select the game's client.cfg to compare.":count+" settings differ from disk. Missing keys are skipped. Hover a row for its console variable.";
-        info+="\n"+(Valid?"Launch separately at "+Width+" × "+Height+".":"Enter a valid launch size.")+" "+(active?"Rust is running. Queued settings use the file after exit.":"");
-        var d=Dialog(queued && commandsOnly?"Auto commands":ProfileName+"  /  Graphics and commands",info,out list);
+        info+="\n"+(newEngine?"Rust keeps its own resolution.":Valid?"Launch separately at "+Width+" × "+Height+".":"Enter a valid launch size.")+" "+(active?"Rust is running. Queued settings use the file after exit.":"");
+        var d=Dialog(newEngine?"New engine  /  "+EngineName:queued && commandsOnly?"Auto commands":ProfileName+"  /  Graphics and commands",info,out list);
         ReviewRow(list,"Setting","On disk","Profile",null,true);
         foreach(var v in plan)
             ReviewRow(list,v.Name,Value(v.Key,cfg.Get(v.Key)),store!=null && !cfg.Has(v.Key)?"Skipped":Value(v.Key,v.Value),v.Key,cfg.Get(v.Key)!=v.Value);

@@ -2,7 +2,7 @@
 
 [Project overview](https://github.com/Plokasmo/rust-optimizer) · [Binds and F1](#binds-and-f1) · [Troubleshooting](#errors-and-crashes)
 
-This guide covers v3.7.0. The [v3.5.2 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.2/GUIDE.md) is available for older installations.
+This guide covers v3.8.0. The [v3.5.2 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.2/GUIDE.md) is available for older installations.
 
 Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe calendar for the Steam version of Rust on Windows x64. Requires .NET Framework 4.8.
 
@@ -11,6 +11,17 @@ Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe cal
 ## Code signing policy
 
 The current GitHub downloads are unsigned. The Microsoft Store edition is in preparation. Check the [code signing policy](https://github.com/Plokasmo/rust-optimizer/blob/main/SIGNING.md) for release controls and how to verify downloads.
+
+## New engine beta
+
+The [new engine](https://rust.facepunch.com/news/skin-deep/) uses the same Steam app as ordinary Rust. Run the new branch once and close it. The optimizer checks the installation that contains the selected `cfg/client.cfg`. Its native runtime and graphics defaults select a compact layout with **Play**, **Crosshair** and **Binds**. Use **Change file** if you have multiple installations.
+
+- **Competitive** requests minimum detail, very low textures, zero debris, a 90° field of view and 1,500 m draw distance.
+- **Balanced** keeps your field of view and uses half-resolution textures and a little more object, terrain and foliage detail.
+
+Both request 100% render scale with dynamic scaling disabled, uncapped FPS, VSync off and low shadows. The app edits existing settings only. Use **Review changes** to see unsupported entries. Beta builds may clamp or ignore some settings. Performance depends on your hardware and scene.
+
+**Optimize & play** saves a backup and starts Rust without adding Unity launch options. Existing Steam options still apply. The game controls screen size. Switching back to Unity brings back your original profiles and layout.
 
 ## Get started
 
@@ -39,6 +50,8 @@ To share a draft, check your name and notes for private information and choose *
 
 ## Binds and F1
 
+Choose **Hover Loot** for Mouse 4, usually the front side button. Check what it replaces, then save. Hold the button while moving over items. If the side buttons are reversed, select Mouse 3. Other keys bound to the same action stay in place. [Rust keybind reference](https://wiki.facepunch.com/rust/Keybinds)
+
 To craft two bandages with a single press, open **Binds**, select **Craft bandages**, choose **2** under **Items per press** and pick a key. Check the action it would replace. **Find free key** checks the saved file. **Saved keys** lets you search keys and actions. Unsaved changes in Rust may differ.
 
 - **Rust closed** — Select **Save bind** and confirm. Rust loads the new key at startup. **Undo bind** restores the previous file while both the edited file and its backup are unchanged. If you have no readable `keys.cfg`, run Rust once, close it, choose the correct `client.cfg` and select **Reload keys**.
@@ -52,6 +65,7 @@ These are shortcuts for the optimizer’s terminal. Press **Enter** to preview t
 | Type in Binds | Result after applying |
 | --- | --- |
 | `bind h bandage 2` | H queues two bandages per press. |
+| `bind mouse4 +hoverloot` | Hold the side button to loot items under the cursor. |
 | `bind p tc` | P queues one tool cupboard. |
 | `bind mouse3 bag` | The first side button queues a sleeping bag. |
 | `bind x run` | X starts auto-run. Tap your regular forward key to stop. |
@@ -87,6 +101,10 @@ The overlay is a separate click-through Windows window. It hides when you switch
 ## Updates, logs and Windows protection
 
 The desktop installer and portable ZIP check [GitHub's latest stable release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) for `Plokasmo/rust-optimizer` in the background. GitHub receives the app version. No account or personal settings are needed. Source commits alone do not trigger upgrades. **Updates** shows the result or lets you retry when offline. In the Store edition, **Updates** opens Microsoft Store.
+
+Starting with v3.8.0, each launch with a newer stable version offers **Update now** or **Stay on this version**. Staying skips the download this time. The prompt will return next time you open the optimizer if a newer version is still available. You can reopen **Update ready** at any time.
+
+Rust can keep running during a desktop update. Finish active tasks and queued changes first. Closing the optimizer temporarily stops its crosshair overlay and ends any temporary power plan. The installer updates the optimizer only. Earlier versions may still ask you to close Rust. You can download the latest installer directly instead.
 
 Choose **Update ready** and then **Download and open installer** to upgrade. The app restricts the download to this repository's release asset, checks the size and [SHA-256 digest provided by GitHub](https://docs.github.com/en/rest/releases/assets#get-a-release-asset), and uses [Windows Attachment Services](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-iattachmentexecute-save) before opening the MSI. These checks rely on the same GitHub account that publishes the release. They cannot independently authenticate the publisher. Use the Start menu after installation. An earlier portable copy remains in its old folder.
 
