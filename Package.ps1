@@ -48,6 +48,20 @@ if ($msi.Name -cne 'RUST OPTIMIZER' -or $msi.Version -ne $number -or $msi.Manufa
     $msi.Scope -ne 'perUser' -or $msi.UpgradeCode -ne '{BDDB1984-2892-4E66-9FAC-9E9B2D474AE1}' -or !$msi.MajorUpgrade -or $msi.CustomAction) {
     throw 'Unexpected installer metadata or upgrade settings.'
 }
+# Verify the compiled MSI, including independently signed packages.
+$ui = $msi.InstallUISequence.Show
+$success = @($ui | Where-Object OnExit -eq 'success')
+$finish = $msi.UI.Dialog | Where-Object Id -eq 'SetupComplete'
+$repair = $msi.UI.Dialog | Where-Object Id -eq 'SetupRepair'
+if ($success.Count -ne 1 -or $success[0].Dialog -ne 'SetupComplete' -or
+    $success[0].Condition -ne 'NOT REMOVE AND NOT UPGRADINGPRODUCTCODE' -or
+    $finish.Control.Id -notcontains 'Finish' -or $finish.Control.Text -notcontains '[ProductName] [ProductVersion] is installed for your Windows account.' -or
+    $repair.Control.Publish.Property -notcontains 'REINSTALL' -or
+    ($ui | Where-Object OnExit -eq 'error').Dialog -ne 'SetupFailed' -or
+    ($ui | Where-Object Dialog -eq 'SetupProgress').Before -ne 'ExecuteAction') {
+    throw 'Missing or unsafe installation confirmation, progress or repair UI.'
+}
+Write-Output 'Verified installer success, repair, progress and failure dialogs.'
 $payload = @($exe,$helper,'obj\package\README.md','LICENSE','PRIVACY.md')
 $records = @($msi.SelectNodes(".//*[local-name()='File']"))
 if ($records.Count -ne $payload.Count) {throw 'Unexpected MSI file count.'}

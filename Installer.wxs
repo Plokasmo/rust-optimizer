@@ -3,7 +3,68 @@
            UpgradeCode="BDDB1984-2892-4E66-9FAC-9E9B2D474AE1" Scope="perUser">
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer copy of RUST OPTIMIZER is already installed." />
     <MediaTemplate EmbedCab="yes" />
+    <!-- Use Windows Installer's own result codes. Silent deployments skip this UI. -->
+    <UI>
+      <TextStyle Id="Standard" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="Heading" FaceName="Segoe UI" Size="14" Bold="yes" Red="168" Green="46" Blue="24" />
+      <Property Id="DefaultUIFont" Value="Standard" />
+      <Dialog Id="SetupStart" Width="340" Height="155" Title="[ProductName] Setup">
+        <Control Id="Title" Type="Text" X="16" Y="14" Width="310" Height="26" Text="{\Heading}[ProductName] [ProductVersion]" />
+        <Control Id="Welcome" Type="Text" X="16" Y="49" Width="306" Height="55" Text="Install for your Windows account and add a shortcut to Start. Close the optimizer first. Rust can keep running. Your settings and backups stay on this PC." />
+        <Control Id="Install" Type="PushButton" X="180" Y="120" Width="68" Height="21" Default="yes" Text="&amp;Install">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="256" Y="120" Width="68" Height="21" Cancel="yes" Text="Cancel">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+      <Dialog Id="SetupRepair" Width="340" Height="155" Title="[ProductName] Setup">
+        <Control Id="Title" Type="Text" X="16" Y="14" Width="310" Height="26" Text="{\Heading}Already installed" />
+        <Control Id="Detail" Type="Text" X="16" Y="48" Width="306" Height="62" Text="Windows lists [ProductName] [ProductVersion] on this account. Open Start and search for RUST OPTIMIZER. If the app or shortcut is missing, choose Repair." />
+        <Control Id="Repair" Type="PushButton" X="180" Y="120" Width="68" Height="21" Text="&amp;Repair">
+          <Publish Property="REINSTALL" Value="ALL" Order="1" />
+          <Publish Property="REINSTALLMODE" Value="amus" Order="2" />
+          <Publish Event="EndDialog" Value="Return" Order="3" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="256" Y="120" Width="68" Height="21" Default="yes" Cancel="yes" Text="Close">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+      <Dialog Id="SetupProgress" Width="340" Height="155" Title="[ProductName] Setup" Modeless="yes">
+        <Control Id="Title" Type="Text" X="16" Y="14" Width="310" Height="26" Text="{\Heading}Updating app files" />
+        <Control Id="Detail" Type="Text" X="16" Y="48" Width="306" Height="32" Text="Please wait for Windows to finish." />
+        <Control Id="Progress" Type="ProgressBar" X="16" Y="84" Width="308" Height="10" ProgressBlocks="yes" Text="Progress">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="256" Y="120" Width="68" Height="21" Cancel="yes" Text="Cancel">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
+      <Dialog Id="SetupComplete" Width="340" Height="155" Title="[ProductName] Setup">
+        <Control Id="Title" Type="Text" X="16" Y="14" Width="310" Height="26" Text="{\Heading}Installation complete" />
+        <Control Id="Detail" Type="Text" X="16" Y="48" Width="306" Height="30" Text="[ProductName] [ProductVersion] is installed for your Windows account." />
+        <Control Id="Next" Type="Text" X="16" Y="80" Width="306" Height="32" Text="Open Start and search for RUST OPTIMIZER. Look for Installed in the app header." />
+        <Control Id="Finish" Type="PushButton" X="256" Y="120" Width="68" Height="21" Default="yes" Cancel="yes" Text="&amp;Finish">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+      <Dialog Id="SetupFailed" Width="340" Height="155" Title="[ProductName] Setup">
+        <Control Id="Title" Type="Text" X="16" Y="14" Width="310" Height="26" Text="{\Heading}Setup could not finish" />
+        <Control Id="Detail" Type="Text" X="16" Y="48" Width="306" Height="60" Text="Windows could not finish the requested changes. Close RUST OPTIMIZER and try again. Check Installed apps in Windows Settings for the current version." />
+        <Control Id="Close" Type="PushButton" X="256" Y="120" Width="68" Height="21" Default="yes" Cancel="yes" Text="Close">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="SetupStart" Before="SetupRepair" Condition="NOT Installed AND NOT REMOVE" />
+        <Show Dialog="SetupRepair" Before="SetupProgress" Condition="Installed AND NOT REMOVE AND NOT REINSTALL AND NOT PATCH" />
+        <Show Dialog="SetupProgress" Before="ExecuteAction" />
+        <Show Dialog="SetupComplete" OnExit="success" Condition="NOT REMOVE AND NOT UPGRADINGPRODUCTCODE" />
+        <Show Dialog="SetupFailed" OnExit="error" />
+      </InstallUISequence>
+    </UI>
     <Icon Id="Optimizer.ico" SourceFile="Optimizer.ico" />
+    <Property Id="REBOOT" Value="ReallySuppress" />
     <Property Id="ARPPRODUCTICON" Value="Optimizer.ico" />
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="INSTALLFOLDER" Name="Rust Optimizer">

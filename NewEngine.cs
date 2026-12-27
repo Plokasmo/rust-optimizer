@@ -21,8 +21,11 @@ internal static class NewEngine {
     // Start from the low settings shared with Rust's supplied safe mode.
     // No benchmark, custom-profile or Unity startup flags flow into this list.
     internal static List<Setting> Plan(bool competitive) {
+        // Ferrite's Screen menu uses graphics.vsyncmode. Leave the legacy
+        // Unity sync interval alone, even when both keys exist in client.cfg.
         var list=Profiles.Create(3,false,true).Where(s=>s.Key!="player.footikdistance" &&
-            s.Key!="graphics.advancedweather" && (competitive || s.Key!="graphics.fov")).ToList();
+            s.Key!="graphics.advancedweather" && s.Key!="graphics.vsync" &&
+            (competitive || s.Key!="graphics.fov")).ToList();
         Action<string,string,string,string> set=(name,key,low,balanced)=>{
             string value=competitive?low:balanced;
             var old=list.Find(s=>s.Key==key);
@@ -47,7 +50,10 @@ internal static class NewEngine {
         set("Planar reflections","reflection.planarreflections","False","False");
         set("Subsurface scattering","sss.enabled","False","False");
         set("Upscaling","graphics.upscaling","-1","-1");
-        set("VSync mode","graphics.vsyncmode","0","0");
+        // STELIC's Ferrite walkthrough (6:33 and 7:48, linked in GUIDE.md).
+        // Keep native scale in both presets. Upscaling tests are opt-in in Rust.
+        set("VSync mode","graphics.vsyncmode","2","2");
+        set("Global illumination","graphics.giquality","0","0");
         set("Debris limit","effects.maxgibs","0","0");
         set("FPS limit","fps.limit","0","0");
         return list;
@@ -58,6 +64,7 @@ internal partial class Optimizer {
     bool newEngine,engineCompetitive;
     Button engineLow,engineBalanced;
     TextBlock engineDetail,engineCount,engineDistance,engineTexture,engineObjects,engineFov,engineScale,engineFps;
+    TextBlock engineSync,engineLighting,engineAA;
     string EngineName {get{return engineCompetitive?"Competitive":"Balanced";}}
     void CheckEngine() {
         bool detected=NewEngine.Installed(configPath);
@@ -70,7 +77,9 @@ internal partial class Optimizer {
     }
     void BuildEnginePanel() {
         var root=Get<StackPanel>("EnginePanel");
-        root.Children.Add(Pair(Label("New engine",23,true),Label("Steam beta   /   new-engine",13),13));
+        var tips=ActionButton("Screen tips",QuickStart);
+        tips.Padding=new Thickness(12,5,12,5);
+        root.Children.Add(Pair(Label("New engine  /  Ferrite",23,true),tips,10));
         var columns=Columns(root,1.05,1);
         var left=Card(columns);
         var right=Card(columns,2);
@@ -83,13 +92,14 @@ internal partial class Optimizer {
         engineFov=EngineRow(right,"Field of view");
         engineTexture=EngineRow(right,"Texture detail");
         engineObjects=EngineRow(right,"Object detail");
+        engineLighting=EngineRow(right,"Global illumination");
+        engineAA=EngineRow(right,"Anti-aliasing");
         engineScale=EngineRow(right,"Render scale");
+        engineSync=EngineRow(right,"VSync mode");
         engineFps=EngineRow(right,"FPS limit");
-        right.Children.Add(Rule());
-        right.Children.Add(Label("Rust keeps your screen size. Review changes shows each setting before you save.",14));
     }
     TextBlock EngineRow(StackPanel panel,string name) {
-        var value=Label("",14,true);panel.Children.Add(Pair(Label(name,14),value,7));return value;
+        var value=Label("",14,true);panel.Children.Add(Pair(Label(name,14),value,3));return value;
     }
     Button EngineChoice(StackPanel panel,bool low,string name,string note) {
         var button=ActionButton(name,()=>{engineCompetitive=low;message="";Refresh();Save();});
@@ -108,10 +118,14 @@ internal partial class Optimizer {
         var plan=Plan();
         int count=plan.Count(x=>cfg.Has(x.Key) && x.Value!=cfg.Get(x.Key));
         engineCount.Text=count+(count==1?" change":" changes");
-        engineDetail.Text=engineCompetitive?"Keep a wide view for spotting players. Shadows, foliage, particles and reflections use the lowest detail in this preset.":
-            "Keep objects clearer at a distance. Shadows, reflections and post-processing stay low to favor frame rate.";
+        engineDetail.Text=engineCompetitive?"Spot players at a distance. Shadows and clouds stay low. Water reflections and post-processing are off.":
+            "Keep trees and distant objects clearer. Shadows stay low and post-processing stays off.";
         Func<string,string,string> show=(key,text)=>cfg.Has(key)?text:"Unavailable";
-        engineScale.Text=show("graphics.renderscale","100%");
+        Func<string,string> target=key=>show(key,Value(key,plan.Single(s=>s.Key==key).Value));
+        engineSync.Text=target("graphics.vsyncmode");
+        engineLighting.Text=target("graphics.giquality");
+        engineAA.Text=target("effects.antialiasing");
+        engineScale.Text=target("graphics.renderscale");
         engineFps.Text=show("fps.limit","Unlimited");
         engineDistance.Text=show("graphics.drawdistance","1,500 m");
         engineFov.Text=engineCompetitive?show("graphics.fov","90°"):"Keep current";

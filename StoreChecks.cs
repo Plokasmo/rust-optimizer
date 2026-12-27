@@ -63,6 +63,8 @@ internal partial class Optimizer {
         StoreChecks.Verify(WindowsOption.Options(home,cfgPath).Length==0 && tuneEthernet.Visibility==Visibility.Collapsed &&
             (string)autoNetwork.Content=="Test ping","no direct registry preferences or adapter writes");
         StoreChecks.Verify(((string)B("Updates").ToolTip).Contains("Microsoft Store"),"updates open the Store");
+        StoreChecks.Verify(B("InstallStatus").Visibility==Visibility.Collapsed && typeof(Optimizer).Assembly.GetType("RustV3.DesktopInstall")==null,
+            "no desktop installation detection in the Store edition");
         var assets=(System.Windows.Shapes.Path[])Get<Grid>("Header").Children.OfType<StackPanel>().First().Children
             .OfType<Viewbox>().SelectMany(v=>((Canvas)v.Child).Children.OfType<System.Windows.Shapes.Path>()).ToArray();
         StoreChecks.Verify(assets.Length==3,"logo uses the application artwork");

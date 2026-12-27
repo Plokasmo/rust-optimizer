@@ -92,6 +92,9 @@ internal partial class Optimizer {
         if(Int32.TryParse(raw,out n)) {
             if(key=="graphicssettings.shadowqualitypreset" && n>=0 && n<=3) return new[]{"Low","Medium","High","Max"}[n];
             if(key=="graphicssettings.globaltexturemipmaplimit" && n>=0 && n<=3) return new[]{"Full","Half","Quarter","Eighth"}[n];
+            if(key=="graphics.vsyncmode" && n>=0 && n<=2) return new[]{"Off","VSync","Frame Pacing"}[n];
+            if(key=="graphics.giquality" && n>=0 && n<=2) return new[]{"Low","Medium","High"}[n];
+            if((key=="graphics.upscaling" && n==-1) || (key=="effects.antialiasing" && n==0)) return "Off";
             if(key=="graphics.dlss" && n==-1) return "Off";
             if(key=="graphics.dlss" && n==2) return "Max Quality";
         }

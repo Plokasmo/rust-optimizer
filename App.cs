@@ -70,7 +70,15 @@ internal partial class Optimizer {
             };
             var instance=new Optimizer(Path.Combine(data,"RustOptimizerV2"));
             instance.win.Loaded+=instance.CheckOnOpen;
+#if STORE
             app.Run(instance.win);
+#else
+            bool ending=false;
+            app.SessionEnding+=(s,e)=>ending=true;
+            int result=app.Run(instance.win);
+            // Never open a deferred installer during logoff, shutdown or crash recovery.
+            if(result==0 && !ending) instance.FinishUpdate();
+#endif
             Activity.Log("Closed");
             }
         } catch(Exception e) {
@@ -95,8 +103,11 @@ internal partial class Optimizer {
         UpdateErrorButton();
         On("Updates",UpdatesMenu);
 #if !STORE
+        On("InstallStatus",UpdatesMenu);
+        RefreshInstallStatus();
         On("GetUpdate",InstallUpdate);
-        On("Stay",()=>{Get<Border>("UpdateOffer").Visibility=Visibility.Collapsed;Activity.Log("Stayed on current release");});
+        On("Later",()=>PrepareUpdate(true));
+        On("Stay",DismissUpdate);
 #endif
         if(Release.Store) B("Updates").ToolTip="Open Microsoft Store updates";
         win.PreviewKeyDown+=(s,e)=>{

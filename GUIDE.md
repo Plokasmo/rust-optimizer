@@ -2,7 +2,7 @@
 
 [Project overview](https://github.com/Plokasmo/rust-optimizer) · [Binds and F1](#binds-and-f1) · [Troubleshooting](#errors-and-crashes)
 
-This guide covers v3.8.0. The [v3.5.2 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.2/GUIDE.md) is available for older installations.
+This guide covers v3.8.1. The [v3.5.2 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.2/GUIDE.md) is available for older installations.
 
 Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe calendar for the Steam version of Rust on Windows x64. Requires .NET Framework 4.8.
 
@@ -19,7 +19,11 @@ The [new engine](https://rust.facepunch.com/news/skin-deep/) uses the same Steam
 - **Competitive** requests minimum detail, very low textures, zero debris, a 90° field of view and 1,500 m draw distance.
 - **Balanced** keeps your field of view and uses half-resolution textures and a little more object, terrain and foliage detail.
 
-Both request 100% render scale with dynamic scaling disabled, uncapped FPS, VSync off and low shadows. The app edits existing settings only. Use **Review changes** to see unsupported entries. Beta builds may clamp or ignore some settings. Performance depends on your hardware and scene.
+Both presets follow [STELIC’s Ferrite walkthrough](https://www.youtube.com/watch?v=UlskXKlYVbs&t=373s). They request **Screen → VSync → Frame Pacing**, uncapped gameplay FPS, low global illumination, clouds and shadows, zero water detail and reflections, and no anti-aliasing or post-processing. Neither changes your screen resolution. The [Frame Pacing setting](https://rust-data.com/en/tools/convars) uses `graphics.vsyncmode 2`. The legacy Unity sync interval is left alone.
+
+**Screen tips** explains the [optional upscaling tests](https://www.youtube.com/watch?v=UlskXKlYVbs&t=407s). Both presets default to 100% render scale with upscaling off. To experiment in Rust at 1080p, keep Dynamic Upscaling and Anti-Aliasing off and try Ultra Performance under Upscaling. At 1440p or 4K, try Dynamic Upscaling separately. Check distant detail and frame times in the same scene. Turn both upscaling options off to return to full resolution.
+
+Use **Review changes** before saving. Only existing keys are changed. If Frame Pacing is unavailable in the file, check **Screen → VSync** in Rust. Beta builds may clamp or ignore settings. Performance depends on hardware and scene.
 
 **Optimize & play** saves a backup and starts Rust without adding Unity launch options. Existing Steam options still apply. The game controls screen size. Switching back to Unity brings back your original profiles and layout.
 
@@ -33,9 +37,19 @@ Both request 100% render scale with dynamic scaling disabled, uncapped FPS, VSyn
 
 **Desktop installer and portable ZIP**
 
-1. Close any earlier copy. Use **RustOptimizer.msi** for a per-user installation, then search Start for **RUST OPTIMIZER**. For a portable copy, extract all of **RustOptimizer.zip** and open **Rust Optimizer.exe**. Keep the included Ethernet.ps1 file beside it.
+1. Close the optimizer. Open **RustOptimizer.msi**, choose **Install** and wait for **Installation complete**. Check the version, choose **Finish**, then search for **RUST OPTIMIZER** in Start. For a portable copy, extract all of **RustOptimizer.zip** and open **Rust Optimizer.exe**. Keep the included Ethernet.ps1 file beside it.
 2. Launch Rust once and close it. Open **Quick start** with F1 to select the suggested profile and review settings. **Native** keeps the display's usual size. **Optimize & play** backs up changed settings, saves the profile and opens Rust. With Rust running, use **Queue after exit** and leave this app open.
 3. Use **Backups** to undo game settings. **PC & Steam → Restore all** handles the separate system and Steam changes. Restore any changes you want to undo before uninstalling.
+
+### Check your installation
+
+Select the status in the header or open **Updates**. The installation check runs locally and works offline.
+
+- **Installed** means this copy runs from the Windows installation folder and its version matches the file and Windows Installer record.
+- **Portable** means you opened a separate copy. If another version is installed, the details show its version. Open the installed copy from Start.
+- **Check install** means Windows registration or app files could not be verified. Close the optimizer and reopen the same installer. Choose **Repair** if offered.
+
+Opening the same MSI again after installation shows **Already installed**. Choose **Close** if everything works. **Repair** restores the app files and Start menu shortcut. If setup is canceled or fails, check **Settings → Apps → Installed apps** before trying again.
 
 Releases share `%LOCALAPPDATA%\RustOptimizerV2` to preserve preferences and backups. To uninstall, close the optimizer and use **Windows Settings → Apps → Installed apps → RUST OPTIMIZER → Uninstall**. For a portable copy, delete the extracted folder. Personal data stays on this PC. See [the privacy policy](PRIVACY.md) for storage and removal instructions.
 
@@ -106,7 +120,9 @@ Starting with v3.8.0, each launch with a newer stable version offers **Update no
 
 Rust can keep running during a desktop update. Finish active tasks and queued changes first. Closing the optimizer temporarily stops its crosshair overlay and ends any temporary power plan. The installer updates the optimizer only. Earlier versions may still ask you to close Rust. You can download the latest installer directly instead.
 
-Choose **Update ready** and then **Download and open installer** to upgrade. The app restricts the download to this repository's release asset, checks the size and [SHA-256 digest provided by GitHub](https://docs.github.com/en/rest/releases/assets#get-a-release-asset), and uses [Windows Attachment Services](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-iattachmentexecute-save) before opening the MSI. These checks rely on the same GitHub account that publishes the release. They cannot independently authenticate the publisher. Use the Start menu after installation. An earlier portable copy remains in its old folder.
+Choose **Update now** to open the installer after the optimizer closes, or **Install on exit** to download now and keep playing. Install on exit waits for you to close the optimizer normally. The crosshair can keep running in the meantime. You can choose **Cancel update** before closing. A queued graphics profile still needs the optimizer open until Rust exits. Update consent lasts for this session only.
+
+The installer is checked again before opening. The app restricts the download to this repository's release asset, checks the size and [SHA-256 digest provided by GitHub](https://docs.github.com/en/rest/releases/assets#get-a-release-asset), and uses [Windows Attachment Services](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-iattachmentexecute-save) before opening the MSI. These checks rely on the same GitHub account that publishes the release. They cannot independently authenticate the publisher. Use the Start menu after installation. An earlier portable copy remains in its old folder.
 
 ### Errors and crashes
 

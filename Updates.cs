@@ -15,6 +15,63 @@ using System.Windows.Media;
 
 namespace RustV3 {
 #if !STORE
+// An extracted ZIP has the same files as the MSI. Match the Windows
+// registration to the installed EXE before identifying the running copy.
+internal sealed class DesktopInstall {
+    const string UpgradeCode="{BDDB1984-2892-4E66-9FAC-9E9B2D474AE1}";
+    internal readonly string Label,Detail;
+    DesktopInstall(string label,string detail) {Label=label;Detail=detail;}
+
+    [DllImport("msi.dll",CharSet=CharSet.Unicode)]
+    static extern uint MsiEnumRelatedProducts(string upgrade,uint reserved,uint index,System.Text.StringBuilder product);
+    [DllImport("msi.dll",CharSet=CharSet.Unicode)]
+    static extern int MsiQueryProductState(string product);
+    [DllImport("msi.dll",CharSet=CharSet.Unicode)]
+    static extern uint MsiGetProductInfo(string product,string property,System.Text.StringBuilder value,ref uint size);
+
+    internal static DesktopInstall Read(string runningFile) {
+        try {
+            string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Rust Optimizer","Rust Optimizer.exe");
+            var registrations=new System.Collections.Generic.List<string>();
+            var id=new System.Text.StringBuilder(39);
+            for(uint i=0;;i++) {
+                uint result=MsiEnumRelatedProducts(UpgradeCode,0,i,id);
+                if(result==259) break; // ERROR_NO_MORE_ITEMS
+                if(result!=0) throw new System.ComponentModel.Win32Exception((int)result);
+                string product=id.ToString();
+                if(MsiQueryProductState(product)!=5) continue; // Only installed products for this user.
+                var version=new System.Text.StringBuilder(32);
+                uint length=(uint)version.Capacity;
+                result=MsiGetProductInfo(product,"VersionString",version,ref length);
+                if(result!=0) throw new System.ComponentModel.Win32Exception((int)result);
+                registrations.Add(version.ToString());
+            }
+            string fileVersion=null;
+            if(File.Exists(target)) {
+                var info=FileVersionInfo.GetVersionInfo(target);
+                fileVersion=info.ProductName==Release.Title && info.CompanyName=="Plokasmo"
+                    ?info.FileMajorPart+"."+info.FileMinorPart+"."+info.FileBuildPart:"";
+            }
+            return Describe(String.Equals(target,runningFile,StringComparison.OrdinalIgnoreCase),fileVersion,registrations.ToArray());
+        } catch(Exception ex) {
+            Activity.Error("Check desktop installation",ex);
+            return new DesktopInstall("Check install","Could not check Windows Installer. Look for RUST OPTIMIZER in Settings → Apps → Installed apps.");
+        }
+    }
+
+    internal static DesktopInstall Describe(bool atTarget,string fileVersion,params string[] versions) {
+        if(versions.Length==0 && fileVersion==null && !atTarget)
+            return new DesktopInstall("Portable","Running from an extracted folder. To install, open RustOptimizer.msi and choose Install.");
+        if(String.IsNullOrEmpty(fileVersion) || !versions.Contains(fileVersion) || (atTarget && fileVersion!=Release.Number))
+            return new DesktopInstall("Check install","Windows registration and app files could not be matched. Close the optimizer and run RustOptimizer.msi again. Choose Repair if offered.");
+        string detail=atTarget?"This copy is installed for your Windows account. Open it from Start → RUST OPTIMIZER.":
+            "This copy is portable. Version "+fileVersion+" is also installed. Open Start → RUST OPTIMIZER to use that copy.";
+        if(versions.Length>1) detail+=" Windows lists more than one installation record.";
+        return new DesktopInstall(atTarget?"Installed":"Portable",detail);
+    }
+}
+
 internal sealed class UpdatePackage {
     internal const string Project="https://github.com/Plokasmo/rust-optimizer";
     const string Api="https://api.github.com/repos/Plokasmo/rust-optimizer/releases/latest";
@@ -83,6 +140,14 @@ internal sealed class UpdatePackage {
             }
         }
         throw new InvalidDataException();
+    }
+    // On exit, check the exact file again while holding a read lock. A delayed
+    // installation must never trust the bytes simply because they were valid earlier.
+    internal void OpenVerified(string file,Action<ProcessStartInfo> open) {
+        using(var locked=File.OpenRead(file)) {
+            Verify(locked);
+            open(new ProcessStartInfo(file){UseShellExecute=true});
+        }
     }
     internal static UpdatePackage Latest() {
         using(var reply=new MemoryStream()) {
@@ -155,6 +220,8 @@ internal sealed class UpdatePackage {
 internal partial class Optimizer {
 #if !STORE
     UpdatePackage available;
+    string preparedInstaller;
+    bool openOnExit;
     bool checking;
     string updateStatus="Check GitHub for a new release.";
 #endif
@@ -176,7 +243,15 @@ internal partial class Optimizer {
     void QuickStart() {
         StackPanel steps;
         if(newEngine) {
-            var how=Dialog("New engine","Choose Competitive for the lowest detail, or Balanced for clearer objects. Both use 100% render scale.",out steps);
+            var how=Dialog("New engine  /  Screen tips","Both profiles keep your resolution and 100% render scale. Competitive uses minimum detail. Balanced keeps textures and objects clearer.",out steps);
+            steps.Children.Add(Label("Frame Pacing",16,true));
+            steps.Children.Add(Label("Check Screen → VSync → Frame Pacing in Rust. If the optimizer shows Unavailable, choose it there. Both profiles turn off anti-aliasing and dynamic upscaling.",14));
+            steps.Children.Add(Rule());
+            steps.Children.Add(Label("Optional tests from STELIC",16,true));
+            steps.Children.Add(Label("At 1080p, try Screen → Upscaling → Ultra Performance with anti-aliasing off. Leave Dynamic Upscaling off. At 1440p or 4K, try Dynamic Upscaling instead.",14));
+            steps.Children.Add(Label("These tests can soften distant players. Compare the same spot in Rust. Turn both upscaling options off to return to full resolution.",14));
+            steps.Children.Add(Rule());
+            steps.Children.Add(Label("Save and undo",16,true));
             steps.Children.Add(Label("Review changes lists the settings in your game file. Save settings makes a backup. Optimize & play starts Rust through Steam without adding display flags.",14));
             steps.Children.Add(Rule());
             steps.Children.Add(Label("Choose Binds → Hover Loot to assign a side button. Check what it replaces before saving. Use Backups for graphics and Undo bind for keys.",14));
@@ -215,6 +290,14 @@ internal partial class Optimizer {
 #else
         CheckUpdates();
     }
+    void RefreshInstallStatus() {
+        var state=DesktopInstall.Read(typeof(Optimizer).Assembly.Location);
+        var button=B("InstallStatus");
+        button.Content=state.Label;
+        button.ToolTip=state.Detail;
+        button.Foreground=ColorOf(state.Label=="Installed"?"91EFC7":state.Label=="Portable"?"E2DAD6":"FFBE86");
+        button.Visibility=Visibility.Visible;
+    }
     async void CheckUpdates(bool manual=false) {
         if(checking || installing) return;
         checking=true;available=null;
@@ -247,30 +330,65 @@ internal partial class Optimizer {
     // An inline offer never takes focus away from Rust. Dismissal is session-only.
     void ShowUpdateOffer() {
         Get<Border>("UpdateOffer").Visibility=available==null?Visibility.Collapsed:Visibility.Visible;
-        if(available!=null) T("OfferTitle").Text="Update to "+available.Version+"?   ·   Installed "+Release.Number;
+        if(available==null) return;
+        B("Later").Visibility=openOnExit?Visibility.Collapsed:Visibility.Visible;
+        B("Stay").Content=openOnExit?"Cancel update":"Stay on this version";
+        T("OfferTitle").Text=openOnExit?"Ready to install "+available.Version+" on exit":"Update to "+available.Version+"?   ·   Running "+Release.Number;
+        T("OfferNote").Text=openOnExit?"The installer will open when you close the optimizer. Rust can keep running.":
+            "Rust can stay open. Install on exit waits for you to close the optimizer. This installer is unsigned.";
     }
-    bool UpdateBusy {get{return comparing || savingPc || queued || joinCancel!=null || bindSending!=null || checkingLink || measuring || reading;}}
+    void DismissUpdate() {
+        openOnExit=false;
+        Get<Border>("UpdateOffer").Visibility=Visibility.Collapsed;
+        Activity.Log("Stayed on current release");
+        if(preparedInstaller!=null) {
+            try {File.Delete(preparedInstaller);}
+            catch(Exception e) {Activity.Error("Remove canceled installer",e);}
+            preparedInstaller=null;
+        }
+    }
+    bool DownloadBusy {get{return comparing || savingPc || joinCancel!=null || bindSending!=null || checkingLink || measuring || reading;}}
+    bool UpdateBusy {get{return DownloadBusy || queued;}}
+    // Nothing is registered with Windows, and consent never survives an app restart.
+    void FinishUpdate() {
+        if(!openOnExit || preparedInstaller==null || available==null) return;
+        openOnExit=false;
+        try {
+            available.OpenVerified(preparedInstaller,info=>Process.Start(info));
+            Activity.Log("Opened verified installer after closing the optimizer");
+        } catch(Exception e) {
+            Activity.Error("Open update",e);
+            MessageBox.Show("The installer could not be verified or opened. Reopen RUST OPTIMIZER and check the installation status before trying again.",Release.Title);
+        }
+    }
     void UpdatesMenu() {
-        if(checking) {Flash("Checking GitHub. You can keep using the app.");return;}
+        RefreshInstallStatus();
         StackPanel list;
-        var d=Dialog("App updates",updateStatus,out list);
-        d.Height=Math.Min(430,win.ActualHeight);
-        list.Children.Add(Label("RUST OPTIMIZER checks for stable releases from Plokasmo/rust-optimizer on GitHub every time it opens.",14));
+        var status=B("InstallStatus");
+        var d=Dialog("Installation and updates",status.Content+"   ·   Running "+Release.Number,out list);
+        d.Height=Math.Min(510,win.ActualHeight);
+        list.Children.Add(Label((string)status.ToolTip,14,true));
+        list.Children.Add(Rule());
+        list.Children.Add(Label(checking?"Checking GitHub for a new release…":updateStatus,14));
         list.Children.Add(Rule());
         if(available!=null) {
-            list.Children.Add(Label("This will download the Windows installer, check it against GitHub’s SHA-256 digest and close the optimizer. Rust can stay open. Windows may ask for approval. Only continue if you trust the publisher.",14));
+            list.Children.Add(Label(openOnExit?"The download is ready. Close the optimizer to open the installer, or cancel the update here.":
+                "Update now closes the optimizer. Install on exit downloads the unsigned installer, checks it against GitHub’s SHA-256 digest and waits for you to close the optimizer. Rust can stay open.",14));
             list.Children.Add(Label("Your backups stay in place. Reopen RUST OPTIMIZER from Start. A portable copy stays in its original folder.",14));
             list.Children.Add(Rule());
-            var get=Choice(list,d,"Download and open installer",InstallUpdate);
+            if(openOnExit) Choice(list,d,"Cancel update",DismissUpdate);
+            else Choice(list,d,"Install on exit",()=>PrepareUpdate(true));
+            var get=Choice(list,d,"Update now",InstallUpdate);
             get.Style=(Style)win.Resources["Primary"];
-        } else Choice(list,d,"Check again",()=>CheckUpdates(true));
+        } else if(!checking) Choice(list,d,"Check again",()=>CheckUpdates(true));
         Choice(list,d,"View releases on GitHub  ↗",()=>Process.Start(new ProcessStartInfo(UpdatePackage.Project+"/releases"){UseShellExecute=true}));
         d.ShowDialog();
     }
-    async void InstallUpdate() {
+    void InstallUpdate() {PrepareUpdate(false);}
+    async void PrepareUpdate(bool later) {
         if(available==null || installing) return;
-        if(UpdateBusy) {
-            Alert("Finish or cancel active tests, saves, queued changes and scheduled joins first. Rust can stay open.");return;
+        if(later?DownloadBusy:UpdateBusy) {
+            Alert("Finish active tasks first. If you have a queued graphics profile, choose Install on exit. Rust can stay open.");return;
         }
         installing=true;
         var root=(UIElement)win.Content;
@@ -279,20 +397,23 @@ internal partial class Optimizer {
             Activity.Log("Requested installer "+available.Version);
             B("Updates").Content="Downloading…";
             Flash("Downloading and checking the Windows installer…");
-            string file=await Task.Run(()=>available.Download(home));
-            if(UpdateBusy) {Flash("Finish active tasks and try again. Rust can stay open.");return;}
-            using(var locked=File.OpenRead(file)) {
-                available.Verify(locked);
-                Process.Start(new ProcessStartInfo(file){UseShellExecute=true});
-            }
-            Activity.Log("Opened Windows Installer");
+            if(preparedInstaller==null) preparedInstaller=await Task.Run(()=>available.Download(home));
+            using(var locked=File.OpenRead(preparedInstaller)) available.Verify(locked);
+            openOnExit=true;
+            Activity.Log(later?"Update prepared for exit":"Update confirmed for immediate install");
+            ShowUpdateOffer();
             installing=false;
-            win.Close();
+            if(later) Flash("Installer ready. You can keep using the optimizer.");
+            else if(!UpdateBusy) win.Close();
+            else {openOnExit=false;ShowUpdateOffer();Flash("Finish active tasks, then choose Update now.");}
         } catch(Exception ex) {
+            openOnExit=false;preparedInstaller=null;
+            ShowUpdateOffer();
             Activity.Error("Install update",ex);
             Alert("The update could not be verified or opened. Keep your current copy and try again later. If Windows blocked the file, check Protection History.");
         } finally {
             installing=false;root.IsEnabled=true;B("Updates").Content="Update ready";
+            if(win.IsLoaded) State();
         }
     }
 #endif

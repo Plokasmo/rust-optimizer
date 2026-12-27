@@ -29,11 +29,26 @@ internal partial class Optimizer {
             Tests.Check(balanced.All(s=>s.Key!="graphics.fov") && balanced.Single(s=>s.Key=="mesh.quality").Value=="35" &&
                 new[]{low,balanced}.All(p=>p.Single(s=>s.Key=="graphics.renderscale").Value=="1" &&
                 p.Single(s=>s.Key=="fps.limit").Value=="0"),"New engine Balanced keeps full scale, low detail and current FOV");
+            foreach(var preset in new[]{low,balanced}) {
+                var values=preset.ToDictionary(s=>s.Key,s=>s.Value);
+                Tests.Check(values["graphics.vsyncmode"]=="2" && !values.ContainsKey("graphics.vsync") &&
+                    !values.ContainsKey("fps.frame_timing") && values["graphics.giquality"]=="0" &&
+                    values["graphics.volumetric_clouds"]=="0" && values["graphicssettings.shadowqualitypreset"]=="0" &&
+                    values["water.quality"]=="0" && values["water.reflections"]=="0",
+                    "Ferrite "+(preset==low?"Competitive":"Balanced")+" uses Frame Pacing and low world detail");
+                Tests.Check(values["effects.antialiasing"]=="0" && values["graphics.upscaling"]=="-1" &&
+                    values["graphics.dynamicrenderscale"]=="False" && values["graphics.renderscale"]=="1" &&
+                    new[]{"ao","sharpen","vignet","lensdirt","motionblur"}.All(k=>values["effects."+k]=="False"),
+                    "Ferrite "+(preset==low?"Competitive":"Balanced")+" keeps full resolution and disables post-processing");
+            }
+            Tests.Check(Enumerable.Range(0,4).All(i=>Profiles.Create(i,false,true).Any(s=>s.Key=="graphics.vsync" && s.Value=="0")
+                && !Profiles.Create(i,false,true).Any(s=>s.Key=="graphics.vsyncmode" || s.Key=="graphics.giquality")),
+                "Ferrite settings stay out of all Unity presets");
             File.WriteAllText(runtime,"fixture");
             Tests.Check(!NewEngine.Installed(fixture),"New engine requires both runtime and data markers");
             File.WriteAllText(defaults,"fixture");
             string sample=String.Join("\n",low.Select(s=>s.Key+" \""+(s.Value=="False"?"True":s.Value=="True"?"False":"5")+"\""))+
-                "\nuntouched.value \"original\"\n";
+                "\ngraphics.vsync \"1\"\nfps.frame_timing \"False\"\nuntouched.value \"original\"\n";
             File.WriteAllText(fixture,sample);
             hw=new Hardware{Cpu="AMD Ryzen 5 7600",Gpu="NVIDIA GeForce RTX 4060",Ram=16,PhysicalMB=16000,Vram=8,Threads=12};
             display=new Display{Width=1920,Height=1080,NativeW=1920,NativeH=1080,Hz=144};
@@ -41,6 +56,9 @@ internal partial class Optimizer {
             ShowHardware();SetInterface(true);
             LoadConfig();Refresh();
             engineLow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Tests.Check(engineSync.Text=="Frame Pacing" && engineLighting.Text=="Low" && engineAA.Text=="Off" &&
+                engineScale.Text=="100%" && Value("graphics.vsyncmode","0")=="Off" && Value("graphics.vsyncmode","1")=="VSync" &&
+                Value("graphics.vsyncmode","7")=="7","Ferrite preview explains the selected modes and preserves unknown values");
             RenderTest("obj/Engine-small.png",910,720);
             RenderTest("obj/Docs-engine.png",1060,800);
             var keysFile=Path.Combine(home,"cfg","keys.cfg");
@@ -62,16 +80,46 @@ internal partial class Optimizer {
             Tests.Check(File.ReadAllText(fixture)==sample,"New engine restores all edited fields including engine-only settings");
             engineBalanced.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Tests.Check(ProfileName=="Balanced" && !Plan().Any(s=>s.Key=="graphics.fov"),"New engine Balanced selection drives the actual plan");
+            Apply();
+            Tests.Check(balanced.All(s=>cfg.Get(s.Key)==s.Value) && cfg.Get("graphics.vsync")=="1" &&
+                cfg.Get("fps.frame_timing")=="False" && cfg.Get("graphics.fov")=="5","Ferrite Balanced preserves Unity sync, F8 overlay and field of view");
+            Write(null,store.Backups().First(),null);
+            Tests.Check(File.ReadAllText(fixture)==sample,"Ferrite Balanced restores the original file");
+            File.WriteAllText(fixture,"graphics.drawdistance \"1000\"\ngraphics.vsync \"1\"\n");
+            LoadConfig();Refresh();Apply();
+            Tests.Check(engineSync.Text=="Unavailable" && engineLighting.Text=="Unavailable" &&
+                File.ReadAllText(fixture)=="graphics.drawdistance \"1500\"\ngraphics.vsync \"1\"\n",
+                "Ferrite skips missing beta keys without adding them or changing Unity sync");
+            File.WriteAllText(fixture,sample);
             File.Delete(runtime);LoadConfig();Refresh();
             Tests.Check(!newEngine && advancedView && nav.All(n=>n.Visibility==Visibility.Visible),"New engine returns to the previous Unity interface");
             active=true;
             available=release;ShowUpdateOffer();
+            RenderTest("obj/Update-offer.png",910,800);
             Tests.Check(!UpdateBusy && Get<Border>("UpdateOffer").Visibility==Visibility.Visible &&
-                T("OfferTitle").Text.Contains(release.Version.ToString()),"Update available while Rust is active without a game restart");
+                T("OfferTitle").Text.Contains(release.Version.ToString()) && T("OfferTitle").Text.Contains("Running "+Release.Number),"Update available while Rust is active without a game restart");
             B("Stay").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Tests.Check(available==release && Get<Border>("UpdateOffer").Visibility==Visibility.Collapsed && !installing,
                 "Update dismissal keeps this version running without downloading");
-            queued=true;Tests.Check(UpdateBusy,"Update protects queued settings");queued=false;
+            queued=true;Tests.Check(UpdateBusy && !DownloadBusy,"Update protects queued settings but permits staging");
+            string demo=Path.Combine(home,"sample-update.bin");
+            File.WriteAllText(demo,"abc",new UTF8Encoding(false));
+            try {
+                preparedInstaller=demo;
+                PrepareUpdate(true);
+                Tests.Check(openOnExit && !installing && queued && active && B("Later").Visibility==Visibility.Collapsed,
+                    "Update on exit keeps the game, optimizer and queued work active");
+                RenderTest("obj/Update-exit.png",910,800);
+                int calls=0;
+                release.OpenVerified(demo,x=>{if(x.FileName==demo && x.UseShellExecute) calls++;});
+                File.WriteAllText(demo,"xyz",new UTF8Encoding(false));
+                bool rejected=false;
+                try {release.OpenVerified(demo,x=>calls++);} catch(InvalidDataException) {rejected=true;}
+                Tests.Check(rejected && calls==1,"Update verifies file again on exit and blocks a modified installer");
+                B("Stay").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Tests.Check(!openOnExit && preparedInstaller==null && !File.Exists(demo) && queued,"Update cancellation removes staged file without canceling the graphics queue");
+            } finally {File.Delete(demo);}
+            queued=false;
             available=null;ShowUpdateOffer();
             Tests.Check(Get<Border>("UpdateOffer").Visibility==Visibility.Collapsed,"Update banner hidden on current version");
         } finally {
@@ -1143,6 +1191,17 @@ internal static partial class Tests {
         checks++;Console.WriteLine("PASS  "+msg);
     }
     static UpdatePackage CheckUpdatesAndLogs(string root) {
+        string current=Release.Number;
+        Check(DesktopInstall.Describe(true,current,current).Label=="Installed","installer matches the running path, MSI version and executable");
+        Check(DesktopInstall.Describe(false,null).Label=="Portable","extracted ZIP without Windows installation");
+        var portableStatus=DesktopInstall.Describe(false,"3.5.2","3.5.2","3.5.2");
+        Check(portableStatus.Label=="Portable" && portableStatus.Detail.Contains("3.5.2") && portableStatus.Detail.Contains("more than one"),
+            "portable copy distinguishes an installed version and duplicate records");
+        Check(DesktopInstall.Describe(false,null,current).Label=="Check install" &&
+            DesktopInstall.Describe(true,current).Label=="Check install" &&
+            DesktopInstall.Describe(true,current,"3.5.2").Label=="Check install" &&
+            DesktopInstall.Describe(true,"3.5.2","3.5.2").Label=="Check install",
+            "installer cannot claim success with missing or mismatched files or registration");
         string hash="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
         string json=@"{""tag_name"":""v3.10.0"",""draft"":false,""prerelease"":false,""assets"":[{""name"":""RustOptimizer.msi"",""size"":3,""digest"":""sha256:"+hash+
             @""",""browser_download_url"":""https://github.com/Plokasmo/rust-optimizer/releases/download/v3.10.0/RustOptimizer.msi""}]}";
@@ -1218,6 +1277,9 @@ internal static partial class Tests {
             Check(version.ToString(3)==Release.Number && preview.win.Title=="RUST OPTIMIZER" && preview.win.FindName("VersionTag")==null,
                 "stable window title with internal assembly version "+version);
             Check(new[]{"Guide","Errors","Updates","Simple","Advanced"}.All(n=>((Button)preview.win.FindName(n)).IsEnabled),"help, errors, mode selector and updates available on the home page");
+            var status=(Button)preview.win.FindName("InstallStatus");
+            Check(status.Visibility==Visibility.Visible && (string)status.Content!="Installed" && !String.IsNullOrEmpty((string)status.ToolTip),
+                "desktop header distinguishes the test executable from an installed app");
             preview.RenderTest("Preview.png",1060,854);
             preview.CheckSightPage();
             preview.RenderTest("Commands.png",1060,854,1);

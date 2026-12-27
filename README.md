@@ -14,16 +14,24 @@ Compare four graphics profiles in **Rust**, see how each affects average FPS and
 
 ## New engine beta
 
-The same download detects the new engine from the selected Rust installation. Open **Play** for Competitive or Balanced. Both target high FPS at 100% render scale. The compact interface also includes **Crosshair** and **Binds**. The Unity version keeps its regular Simple and Advanced modes.
+The same download detects the new engine from the selected Rust installation. Open **Play** for Competitive or Balanced. Both use Frame Pacing and low lighting detail at 100% render scale. **Screen tips** covers the optional upscaling tests from [STELIC’s Ferrite guide](https://www.youtube.com/watch?v=UlskXKlYVbs&t=373s). The compact interface also includes **Crosshair** and **Binds**. The Unity version keeps its regular Simple and Advanced modes.
 
 ![Two new engine profiles and a preview of the selected settings](docs/new-engine.png)
 
 [New engine settings](GUIDE.md#new-engine-beta) · [Updating while Rust runs](GUIDE.md#updates-logs-and-windows-protection)
 
+## Is it installed?
+
+The desktop app shows **Installed**, **Portable** or **Check install** in the header. Select the status to see which copy is open and whether Windows has a separate installation. Reopen the same installer to repair missing files or a missing Start shortcut. [Installation help](GUIDE.md#check-your-installation)
+
+## Desktop updates
+
+When a newer version is available, choose **Update now**, **Install on exit** or **Stay on this version**. Rust can keep running. Install on exit keeps your overlay available until you close the optimizer. You can cancel before closing. [Update guide](GUIDE.md#updates-logs-and-windows-protection)
+
 ## First launch
 
 1. Run Rust once and close it so the game creates its settings file.
-2. Install the MSI, or extract the entire ZIP and open **Rust Optimizer.exe**. Keep the included files together.
+2. Open the MSI, select **Install** and wait for **Installation complete**. Choose **Finish**, then open **RUST OPTIMIZER** from Start. For portable use, extract the ZIP and open **Rust Optimizer.exe**. Keep the files together.
 3. Press **F1** for Quick start. Pick a profile and review your changes. **Optimize & play** saves changes with a backup and launches Rust.
 
 Already in a game? Choose **Queue after exit** and leave the optimizer open. For a rollback, use **Backups** for game settings or **PC & Steam → Restore all** for Windows and Steam changes.

@@ -200,6 +200,7 @@
     <Button Name="CloseApp" AutomationProperties.Name="Close" Style="{StaticResource Flat}" Width="38" Height="32" ToolTip="Close"><Path Data="M0,0 L11,11 M11,0 L0,11" Stroke="White" StrokeThickness="1.6"/></Button>
    </StackPanel>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,23,14" Background="#EA15161A">
+    <Button Name="InstallStatus" Visibility="Collapsed" Style="{StaticResource Flat}" FontSize="13" FontWeight="SemiBold" Padding="10,7" AutomationProperties.HelpText="Check installation and updates"/>
     <Button Name="Guide" Content="Quick start" Foreground="#FFD5C8" Style="{StaticResource Flat}" FontSize="13" Padding="12,7" ToolTip="How to choose, save and undo settings  (F1)"/>
     <Button Name="Errors" Content="Errors" Foreground="White" Style="{StaticResource Flat}" FontSize="13" Padding="10,7" ToolTip="View recent errors and crashes  (Ctrl+E)" AutomationProperties.LiveSetting="Polite"/>
     <Button Name="Logs" Content="Open logs" Foreground="White" Style="{StaticResource Flat}" FontSize="13" Padding="10,7" ToolTip="Open the activity, error and crash logs on this PC  (Ctrl+L)"/>
@@ -212,11 +213,12 @@
     <DockPanel>
      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="14,0,0,0">
       <Button Name="Stay" Style="{StaticResource Small}" Content="Stay on this version" Margin="0,0,10,0" Padding="14,8"/>
+      <Button Name="Later" Style="{StaticResource Small}" Content="Install on exit" Margin="0,0,10,0" Padding="14,8" ToolTip="Download now. Open the installer when you close the optimizer."/>
       <Button Name="GetUpdate" Style="{StaticResource Primary}" Content="Update now" Padding="16,8"/>
      </StackPanel>
      <StackPanel VerticalAlignment="Center">
       <TextBlock Name="OfferTitle" FontSize="16" FontWeight="SemiBold" Foreground="#FFF1EA"/>
-      <TextBlock Name="OfferNote" TextWrapping="Wrap" Foreground="#E2CDCA" FontSize="13" Text="The installer closes the optimizer. Rust can stay open. The GitHub installer is unsigned."/>
+      <TextBlock Name="OfferNote" TextWrapping="Wrap" Foreground="#E2CDCA" FontSize="13" Text="Rust can stay open. Install on exit waits for you to close the optimizer. This installer is unsigned."/>
      </StackPanel>
     </DockPanel>
    </Border>

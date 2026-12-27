@@ -29,6 +29,8 @@ Crosshair designs and key assignments stay in `%LOCALAPPDATA%\RustOptimizerV2\cr
 - Live benchmarking, server joins and **Send to F1** can temporarily use the clipboard and send game console input. Windows clipboard history or sync may retain text. In-game commands can generate files in Rust’s configuration or diagnostics folders. Exported CSVs go to the location you choose.
 - **Binds** reads Rust’s `keys.cfg`. Offline edits save a copy under `%LOCALAPPDATA%\RustOptimizerV2\Key backups`. Key files can contain private server commands. Keep these backups private. Use **Undo bind** before deleting them if you want to restore the previous file. Terminal history stays in memory during the session.
 
+**Install on exit** keeps the verified installer locally and remembers your consent only until you close the optimizer. Canceling the pending update attempts to remove that download. No scheduled task or startup entry is created.
+
 ## Removal and questions
 
 Uninstalling the Store edition removes its app data, including its local backups. Before uninstalling, restore any changes you want to undo and export profiles you want to keep. Changes to Rust, Steam or Windows may remain after removal.
