@@ -15,9 +15,9 @@ if ($Publish) {
     if ($left -gt 15) {Start-Sleep -Seconds ($left-15)}
 }
 $expected=@{
-    'RustOptimizer.msi'='a3cdda706d6af499ef64fcc11ab0082f45f2295cbefcccf916d8990149a9362c'
-    'RustOptimizer.zip'='353d909cd3d414d5b7fbc206923ae050712a130841a3c336d77e951ba6e88d8d'
-    'SHA256SUMS.txt'='c28c8c95c4c35d1fce25a624f1063a259dd7f384c4086b19b1ad91c1f711208c'
+    'RustOptimizer.msi'='2d0a4545949434b66a2faca653025671310107ceadf61eff059a670fef732409'
+    'RustOptimizer.zip'='a182cadbb94649f16b03be0f5e7c15bb865d35a86308e7a46bf64dd275d1014d'
+    'SHA256SUMS.txt'='0d0e92bce117e132df001966bfb5c7f8f813194d2ad663b81e17cad12b84ad29'
     'DesktopSource.bundle'=$env:BUNDLE_SHA
 }
 function Read-ReviewedDraft {

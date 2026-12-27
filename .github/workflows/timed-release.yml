@@ -67,11 +67,23 @@ jobs:
             if ((Get-FileHash "$stage/zip/$file").Hash -ne (Get-FileHash (Join-Path (Split-Path $app) $file)).Hash) {throw "Mismatch in $file"}
           }
           'PASS upgrade retained preferences and the installed files match the portable release.'
+          $link=Join-Path ([Environment]::GetFolderPath('Programs')) 'RUST OPTIMIZER.lnk'
+          if (!(Test-Path $link) -or (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath -ne $app) {throw 'Start shortcut missing or misdirected'}
+          $assembly=[Reflection.Assembly]::Load([IO.File]::ReadAllBytes($app))
+          $type=$assembly.GetType('RustV3.DesktopInstall',$true)
+          $read=$type.GetMethod('Read',[Reflection.BindingFlags]'Static,NonPublic')
+          $label=$type.GetField('Label',[Reflection.BindingFlags]'Instance,NonPublic')
+          if ($label.GetValue($read.Invoke($null,@($app))) -ne 'Installed') {throw 'Installed status incorrect'}
+          if ($label.GetValue($read.Invoke($null,@("$stage/zip/Rust Optimizer.exe"))) -ne 'Portable') {throw 'Portable status incorrect'}
+          $repair=Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList @('/famus',('"'+$msi+'"'),'/qn','/norestart') -WindowStyle Hidden -Wait -PassThru
+          if ($repair.ExitCode -or !(Test-Path $link) -or (Get-Content $prefs -Raw) -ne 'preserve me' -or
+              $label.GetValue($read.Invoke($null,@($app))) -ne 'Installed') {throw 'Repair failed'}
+          'PASS installed and portable detection, Start menu shortcut and repair without losing preferences.'
 
   release:
     needs: verify
     if: inputs.publish
-    environment: desktop-dec28-ferrite381
+    environment: desktop-dec28-installer381
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
