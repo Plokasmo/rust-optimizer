@@ -2,7 +2,7 @@
 
 [Project overview](https://github.com/Plokasmo/rust-optimizer) · [Binds and F1](#binds-and-f1) · [Troubleshooting](#errors-and-crashes)
 
-This guide covers v3.8.1. The [v3.5.2 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.2/GUIDE.md) is available for older installations.
+This guide covers v3.8.2. The [v3.5.2 guide](https://github.com/Plokasmo/rust-optimizer/blob/v3.5.2/GUIDE.md) is available for older installations.
 
 Graphics profiles, benchmarks, a crosshair editor, Steam settings and a wipe calendar for the Steam version of Rust on Windows x64. Requires .NET Framework 4.8.
 
@@ -16,16 +16,28 @@ The current GitHub downloads are unsigned. The Microsoft Store edition is in pre
 
 The [new engine](https://rust.facepunch.com/news/skin-deep/) uses the same Steam app as ordinary Rust. Run the new branch once and close it. The optimizer checks the installation that contains the selected `cfg/client.cfg`. Its native runtime and graphics defaults select a compact layout with **Play**, **Crosshair** and **Binds**. Use **Change file** if you have multiple installations.
 
-- **Competitive** requests minimum detail, very low textures, zero debris, a 90° field of view and 1,500 m draw distance.
-- **Balanced** keeps your field of view and uses half-resolution textures and a little more object, terrain and foliage detail.
+- **Competitive** starts uncapped. It requests minimum detail, very low textures, zero debris, a 90° field of view and 1,500 m draw distance.
+- **Balanced** starts with a paced FPS cap. It keeps your field of view and uses half-resolution textures and a little more object, terrain and foliage detail.
 
-Both presets follow [STELIC’s Ferrite walkthrough](https://www.youtube.com/watch?v=UlskXKlYVbs&t=373s). They request **Screen → VSync → Frame Pacing**, uncapped gameplay FPS, low global illumination, clouds and shadows, zero water detail and reflections, and no anti-aliasing or post-processing. Neither changes your screen resolution. The [Frame Pacing setting](https://rust-data.com/en/tools/convars) uses `graphics.vsyncmode 2`. The legacy Unity sync interval is left alone.
+Both presets follow [STELIC’s Ferrite walkthrough](https://www.youtube.com/watch?v=UlskXKlYVbs&t=373s) for **Screen → VSync → Frame Pacing**, low global illumination, clouds and shadows, zero water detail and reflections, and no anti-aliasing or post-processing. They leave the screen resolution and legacy Unity sync interval alone. Where available, the app uses the low shadow distance, single shadow cascade and simpler distant object groups from Rust’s own `data/streaming/safemode_client.cfg`. Menu and background FPS limits are 60 and 20 respectively.
 
 **Screen tips** explains the [optional upscaling tests](https://www.youtube.com/watch?v=UlskXKlYVbs&t=407s). Both presets default to 100% render scale with upscaling off. To experiment in Rust at 1080p, keep Dynamic Upscaling and Anti-Aliasing off and try Ultra Performance under Upscaling. At 1440p or 4K, try Dynamic Upscaling separately. Check distant detail and frame times in the same scene. Turn both upscaling options off to return to full resolution.
 
 Use **Review changes** before saving. Only existing keys are changed. If Frame Pacing is unavailable in the file, check **Screen → VSync** in Rust. Beta builds may clamp or ignore settings. Performance depends on hardware and scene.
 
-**Optimize & play** saves a backup and starts Rust without adding Unity launch options. Existing Steam options still apply. The game controls screen size. Switching back to Unity brings back your original profiles and layout.
+### Steam startup on Ferrite
+
+1. Pick a profile on **Play** and open **Steam startup**. Choose **Uncapped**, **Paced**, or enter 30–240 and click **Set FPS**. Each profile remembers its choice.
+2. Try **Optimize & play**. This saves the graphics settings with a backup and passes any missing startup commands for this launch. **Launch only** uses your existing Steam and game settings.
+3. If you like the result, choose **Save to Steam** to use the commands from your library. Check the Steam account and both launch lines before confirming. Steam may close and reopen. Finish downloads and cloud sync first. This review only changes Rust launch options.
+
+[Rust Labs suggests testing a cap](https://www.youtube.com/watch?v=MxiCp5F8ouw&t=59s) just below your refresh rate. **Paced** subtracts 3 FPS from the Windows primary display rate, with a ceiling of 240 FPS. That gives 141 at 144 Hz and 237 at 240 Hz. If the refresh rate is unavailable, the app defaults to uncapped. Compare frame times in the same busy area. Lower the cap if your PC can’t sustain the target. A cap cannot raise your minimum FPS.
+
+The [Ferrite launch tests reported by RustHub](https://rust-hub.com/news/rusts-new-engine-client-settings-launch-options-and-what-changed) describe the `+` syntax. For a 144 Hz display, a complete Balanced line looks like `+graphics.vsyncmode 2 +effects.maxgibs 0 +fps.limit 141`. Only keys found in your file go into the preview. **Copy** puts just the generated commands on the clipboard.
+
+Steam shares one Rust launch line across branches. When saving, the optimizer keeps unrelated options such as a monitor selection or a server address. It replaces its previous profile and removes recognized legacy switches (`-force-d3d11`, `-force-d3d12`, `-high`, `-maxMem`, `-cpuCount`, `-gc.buffer`, `-window-mode`). **Steam startup → Restore Steam** recovers the original line for that account. Use **Backups** separately for game settings.
+
+If you change profiles or displays and your saved options conflict, save the new line or restore the original before using **Optimize & play**. If you switch back to Unity, the original interface returns. Restore your launch options first if you want to stop using the Ferrite line.
 
 ## Get started
 

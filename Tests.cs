@@ -11,6 +11,72 @@ using System.Windows.Media.Imaging;
 
 namespace RustV3 {
 internal partial class Optimizer {
+    void CheckEngineSteam() {
+        string file=Path.Combine(home,"ferrite.vdf");
+        const string keep="-monitor 2 -tag \"my path\" +connect example.test:28015";
+        const string original=keep+" -high -maxMem=4096 -cpuCount 4 -force-d3d11 -gc.buffer 2048 -window-mode exclusive -fps.limit 75";
+        string source=new SteamConfig(Tests.Vdf).WithFlags(original);
+        File.WriteAllText(file,source,SteamConfig.Utf8);
+        var fake=new SteamAccount(home,file,"12345");
+        findAccounts=()=>new[]{fake};
+        DetectAccounts();
+        client=new SteamClient(null,null){Open=()=>false,Playing=()=>false,Request=s=>{throw new Exception("Test must not start Steam");}};
+        new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
+        var d=EngineSteamDialog();
+        var panel=(DockPanel)d.Content;
+        var content=(StackPanel)panel.Children.OfType<ScrollViewer>().Single().Content;
+        var controls=(StackPanel)content.Children[1];
+        var input=controls.Children.OfType<TextBox>().Single();
+        var buttons=controls.Children.OfType<Button>().ToArray();
+        d.Content=null;
+        var box=new Border{Child=panel,Background=d.Background};
+        System.Windows.Documents.TextElement.SetForeground(box,Brushes.White);
+        System.Windows.Documents.TextElement.SetFontFamily(box,d.FontFamily);
+        System.Windows.Documents.TextElement.SetFontSize(box,14);
+        RenderUi(box,"obj/Engine-steam.png",634,592);
+        input.Text="25";buttons[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Tests.Check(EngineCap==141,"Ferrite invalid custom FPS leaves the selected cap intact");
+        input.Text="120";buttons[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        balancedLimit=-1;Load();
+        Tests.Check(EngineCap==120 && EngineFlags.EndsWith("+fps.limit 120") && competitiveLimit==0,"Ferrite remembers a custom cap for Balanced only");
+        buttons[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Tests.Check(EngineCap==0 && engineFps.Text=="Unlimited","Ferrite supports uncapped Balanced");
+        buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        d.Close();
+        display.Hz=240;
+        Tests.Check(EngineCap==237 && EngineFlags.EndsWith("+fps.limit 237"),"Ferrite dynamic cap follows a new display");
+        display.Hz=144;
+        string expected=keep+" "+EngineFlags;
+        Tests.Check(SteamConfig.MissingStartup(keep+" +FPS.LIMIT \"141\" +effects.maxgibs 0",EngineFlags)=="+graphics.vsyncmode 2" &&
+            SteamConfig.MissingStartup(expected,EngineFlags)=="","Ferrite skips matching commands, including quoted values");
+        foreach(string flags in new[]{original,"+fps.limit 141 +fps.limit 141","+fps.limit=60"}) {
+            bool blocked=false;
+            try {SteamConfig.MissingStartup(flags,EngineFlags);} catch(IOException) {blocked=true;}
+            Tests.Check(blocked,"Ferrite conflicting or repeated limits require review");
+        }
+        bool confirmed=false;
+        string review="",warning="";
+        batchWarning=s=>warning=s;
+        confirmBatch=(undo,details)=>{review=details;return confirmed;};
+        RunBatch(false,true);
+        Tests.Check(review.Contains(original) && review.Contains(expected) && !review.Contains("Windows") &&
+            fake.Read().Flags==original && !fake.Saved && !armed,"Ferrite review and cancel preserve original launch options and PC settings");
+        confirmed=true;RunBatch(false,true);
+        Tests.Check(warning=="" && fake.Saved && fake.Read().Flags==expected && !armed &&
+            LaunchArguments(true)=="" && LaunchArguments(false)=="","Ferrite saves a reviewed Steam line without duplicate flags or PC tuning");
+        engineLow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        bool conflict=false;
+        try {LaunchArguments(true);} catch(IOException) {conflict=true;}
+        Tests.Check(conflict && LaunchArguments(false)=="","Ferrite profile switch protects the previous Steam cap and allows Launch only");
+        RunBatch(false,true);
+        Tests.Check(fake.Read().Flags==keep+" "+EngineFlags && EngineFlags.EndsWith("+fps.limit 0"),"Ferrite replaces the saved profile without stacking commands");
+        RunBatch(true,true);
+        Tests.Check(warning=="" && !fake.Saved && SteamConfig.Utf8.GetString(File.ReadAllBytes(file))==source && !armed,
+            "Ferrite Steam restore returns the entire original file including legacy flags");
+        engineBalanced.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        File.Delete(file);
+        account=null;accounts=null;findAccounts=()=>new SteamAccount[0];
+    }
     internal void CheckNewEngine(string fixture,UpdatePackage release) {
         timer.Stop();
         var original=File.ReadAllBytes(fixture);
@@ -21,19 +87,27 @@ internal partial class Optimizer {
         Directory.CreateDirectory(Path.GetDirectoryName(defaults));
         try {
             var low=NewEngine.Plan(true);
-            var balanced=NewEngine.Plan(false);
+            var balanced=NewEngine.Plan(false,141);
+            Tests.Check(NewEngine.MonitorCap(144)==141 && NewEngine.MonitorCap(240)==237 &&
+                NewEngine.MonitorCap(360)==240 && NewEngine.MonitorCap(0)==0 && NewEngine.MonitorCap(30)==0 &&
+                NewEngine.ReadCap("241",-1)==-1 && NewEngine.ReadCap("29",0)==0 && NewEngine.ReadCap("120 +connect",0)==0,
+                "Ferrite refresh cap, fallback and preferences use bounded numbers");
             Tests.Check(low.Select(s=>s.Key).Distinct().Count()==low.Count &&
                 low.Single(s=>s.Key=="graphics.fov").Value=="90" && low.Single(s=>s.Key=="graphics.drawdistance").Value=="1500" &&
                 low.Single(s=>s.Key=="mesh.quality").Value=="0" && low.Single(s=>s.Key=="effects.maxgibs").Value=="0",
                 "New engine Competitive keeps sightlines and strips detail");
             Tests.Check(balanced.All(s=>s.Key!="graphics.fov") && balanced.Single(s=>s.Key=="mesh.quality").Value=="35" &&
                 new[]{low,balanced}.All(p=>p.Single(s=>s.Key=="graphics.renderscale").Value=="1" &&
-                p.Single(s=>s.Key=="fps.limit").Value=="0"),"New engine Balanced keeps full scale, low detail and current FOV");
+                p.Single(s=>s.Key=="fps.limit").Value==(p==low?"0":"141")),"New engine Balanced keeps full scale, low detail and current FOV");
             foreach(var preset in new[]{low,balanced}) {
                 var values=preset.ToDictionary(s=>s.Key,s=>s.Value);
+                Tests.Check(values["fps.limitinmenu"]=="True" && values["fps.menulimit"]=="60" &&
+                    values["fps.limitinbackground"]=="True" && values["fps.backgroundlimit"]=="20",
+                    "Ferrite idle limits are independent from gameplay");
                 Tests.Check(values["graphics.vsyncmode"]=="2" && !values.ContainsKey("graphics.vsync") &&
                     !values.ContainsKey("fps.frame_timing") && values["graphics.giquality"]=="0" &&
                     values["graphics.volumetric_clouds"]=="0" && values["graphicssettings.shadowqualitypreset"]=="0" &&
+                    values["graphics.hlod"]=="True" && values["graphics.shadowcascades"]=="1" && values["graphics.shadowdistance"]=="50" &&
                     values["water.quality"]=="0" && values["water.reflections"]=="0",
                     "Ferrite "+(preset==low?"Competitive":"Balanced")+" uses Frame Pacing and low world detail");
                 Tests.Check(values["effects.antialiasing"]=="0" && values["graphics.upscaling"]=="-1" &&
@@ -55,6 +129,7 @@ internal partial class Optimizer {
             display.Modes.Add("1920x1080");
             ShowHardware();SetInterface(true);
             LoadConfig();Refresh();
+            findAccounts=()=>new SteamAccount[0];
             engineLow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Tests.Check(engineSync.Text=="Frame Pacing" && engineLighting.Text=="Low" && engineAA.Text=="Off" &&
                 engineScale.Text=="100%" && Value("graphics.vsyncmode","0")=="Off" && Value("graphics.vsyncmode","1")=="VSync" &&
@@ -70,16 +145,24 @@ internal partial class Optimizer {
                     terminalPanel.Visibility==Visibility.Collapsed,"Hover Loot works on new engine with a simple preview");
             } finally {File.Delete(keysFile);Navigate(0);}
             Tests.Check(newEngine && !advancedView && profile>=0 && ProfileName=="Competitive" && nav.Count(n=>n.Visibility==Visibility.Visible)==3 &&
-                Get<Grid>("RegularPanel").Visibility==Visibility.Collapsed && LaunchArguments(true)=="" && LaunchArguments(false)=="",
-                "New engine has two presets, three tabs and no optimizer startup flags");
+                Get<Grid>("RegularPanel").Visibility==Visibility.Collapsed &&
+                LaunchArguments(true)==" +graphics.vsyncmode 2 +effects.maxgibs 0 +fps.limit 0" && LaunchArguments(false)=="",
+                "Ferrite Competitive adds only supported plus commands on Optimize and play");
             Tests.Check(File.ReadAllText(fixture)==sample && File.ReadAllLines(Prefs).Contains("engine=competitive"),"New engine selection is local");
-            Apply();
+            if(Game.SteamExe()!=null) {
+                Launch(false);
+                Tests.Check(Tests.Arguments=="-applaunch 252490" && File.ReadAllText(fixture)==sample,"Ferrite Launch only does not touch the config or append commands");
+                Launch(true);
+                Tests.Check(Tests.Arguments=="-applaunch 252490 "+EngineFlags,"Ferrite simulated Steam launch uses the exact preview");
+            } else Apply();
             Tests.Check(low.All(s=>cfg.Get(s.Key)==s.Value) && cfg.Get("untouched.value")=="original","New engine changes apply to the temporary copy only");
             var snapshot=store.Backups().First();
             Write(null,snapshot,null);
             Tests.Check(File.ReadAllText(fixture)==sample,"New engine restores all edited fields including engine-only settings");
             engineBalanced.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Tests.Check(ProfileName=="Balanced" && !Plan().Any(s=>s.Key=="graphics.fov"),"New engine Balanced selection drives the actual plan");
+            Tests.Check(ProfileName=="Balanced" && !Plan().Any(s=>s.Key=="graphics.fov") && engineFps.Text=="141 FPS" &&
+                EngineFlags.EndsWith("+fps.limit 141"),"Ferrite Balanced selection drives the actual plan and launch flags");
+            CheckEngineSteam();
             Apply();
             Tests.Check(balanced.All(s=>cfg.Get(s.Key)==s.Value) && cfg.Get("graphics.vsync")=="1" &&
                 cfg.Get("fps.frame_timing")=="False" && cfg.Get("graphics.fov")=="5","Ferrite Balanced preserves Unity sync, F8 overlay and field of view");
@@ -87,7 +170,7 @@ internal partial class Optimizer {
             Tests.Check(File.ReadAllText(fixture)==sample,"Ferrite Balanced restores the original file");
             File.WriteAllText(fixture,"graphics.drawdistance \"1000\"\ngraphics.vsync \"1\"\n");
             LoadConfig();Refresh();Apply();
-            Tests.Check(engineSync.Text=="Unavailable" && engineLighting.Text=="Unavailable" &&
+            Tests.Check(engineSync.Text=="Unavailable" && engineLighting.Text=="Unavailable" && EngineFlags=="" && LaunchArguments(true)=="" &&
                 File.ReadAllText(fixture)=="graphics.drawdistance \"1500\"\ngraphics.vsync \"1\"\n",
                 "Ferrite skips missing beta keys without adding them or changing Unity sync");
             File.WriteAllText(fixture,sample);
@@ -1379,9 +1462,26 @@ internal static partial class Tests {
                     Check(changes.All(s=>!before.Has(s.Key) || after.Get(s.Key)==s.Value) && before.Keys.Except(changes.Select(s=>s.Key)).All(k=>before.Get(k)==after.Get(k)),"local config copy "+Profiles.Names[i]);
                 }
             }
+            if(NewEngine.Installed(real)) {
+                foreach(bool low in new[]{true,false}) {
+                    File.Copy(real,fixture,true);
+                    byte[] copy=File.ReadAllBytes(fixture);
+                    var before=st.Read();
+                    var enginePlan=NewEngine.Plan(low,low?0:NewEngine.MonitorCap(Display.Scan().Hz));
+                    string startup=NewEngine.Startup(before,enginePlan);
+                    int count=st.Apply(enginePlan,null,()=>false,before);
+                    var after=st.Read();
+                    Console.WriteLine("Ferrite config copy, {0} changes, startup {1}",count,startup);
+                    Check(enginePlan.All(s=>!before.Has(s.Key) || after.Get(s.Key)==s.Value) &&
+                        before.Keys.SequenceEqual(after.Keys) && SteamConfig.MissingStartup(startup,startup)=="",
+                        "Ferrite installed config copy and launch profile agree for "+(low?"Competitive":"Balanced"));
+                    if(count>0) st.Apply(null,st.Backups().First(),()=>false);
+                    Check(File.ReadAllBytes(fixture).SequenceEqual(copy),"Ferrite installed config copy restores byte for byte");
+                }
+            }
             File.WriteAllText(fixture,sample);
             File.WriteAllLines(Path.Combine(root,"preferences.txt"),new[]{fixture,"2","0","1440","1080","0"});
-            new Optimizer(root,()=>false).CheckNewEngine(fixture,sampleUpdate);
+            new Optimizer(root,()=>false,p=>Arguments=p.Arguments).CheckNewEngine(fixture,sampleUpdate);
             var profileUi=new Optimizer(root,()=>false);
             profileUi.CheckDiagnosticsPage(fixture);
             profileUi.CheckProfiles(fixture);

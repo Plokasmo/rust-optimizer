@@ -35,6 +35,6 @@ Crosshair designs and key assignments stay in `%LOCALAPPDATA%\RustOptimizerV2\cr
 
 Uninstalling the Store edition removes its app data, including its local backups. Before uninstalling, restore any changes you want to undo and export profiles you want to keep. Changes to Rust, Steam or Windows may remain after removal.
 
-Use **Backups** and **PC & Steam → Restore all** before removing data if you want to undo changes. Close the app. You can delete its two local folders above to remove logs, preferences and backups. Deleting backups permanently removes the optimizer’s ability to restore those settings. Manage exported reports, game logs and clipboard history separately.
+Use **Backups** and **PC & Steam → Restore all** before removing data if you want to undo changes. In Ferrite, use **Steam startup → Restore Steam** to undo launch options. Close the app. You can delete its two local folders above to remove logs, preferences and backups. Deleting backups permanently removes the optimizer’s ability to restore those settings. Manage exported reports, game logs and clipboard history separately.
 
 For a privacy or security concern, [contact the maintainer privately](https://github.com/Plokasmo/rust-optimizer/security/advisories/new).

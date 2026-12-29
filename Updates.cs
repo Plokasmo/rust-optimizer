@@ -247,12 +247,15 @@ internal partial class Optimizer {
             steps.Children.Add(Label("Frame Pacing",16,true));
             steps.Children.Add(Label("Check Screen → VSync → Frame Pacing in Rust. If the optimizer shows Unavailable, choose it there. Both profiles turn off anti-aliasing and dynamic upscaling.",14));
             steps.Children.Add(Rule());
+            steps.Children.Add(Label("Steam startup",16,true));
+            steps.Children.Add(Label("Competitive starts uncapped. Balanced aims 3 FPS below the refresh rate, up to 240 FPS. Compare both in the same scene. Save settings also limits menu FPS to 60 and background FPS to 20 where available.",14));
+            steps.Children.Add(Rule());
             steps.Children.Add(Label("Optional tests from STELIC",16,true));
             steps.Children.Add(Label("At 1080p, try Screen → Upscaling → Ultra Performance with anti-aliasing off. Leave Dynamic Upscaling off. At 1440p or 4K, try Dynamic Upscaling instead.",14));
             steps.Children.Add(Label("These tests can soften distant players. Compare the same spot in Rust. Turn both upscaling options off to return to full resolution.",14));
             steps.Children.Add(Rule());
             steps.Children.Add(Label("Save and undo",16,true));
-            steps.Children.Add(Label("Review changes lists the settings in your game file. Save settings makes a backup. Optimize & play starts Rust through Steam without adding display flags.",14));
+            steps.Children.Add(Label("Save settings backs up your game file. Optimize & play also passes this profile’s launch commands to Steam. Use Steam startup to save or restore the launch options for your library.",14));
             steps.Children.Add(Rule());
             steps.Children.Add(Label("Choose Binds → Hover Loot to assign a side button. Check what it replaces before saving. Use Backups for graphics and Undo bind for keys.",14));
             how.ShowDialog();return;

@@ -27,7 +27,7 @@ internal partial class Optimizer {
         Get<StackPanel>("ViewMode").Visibility=Get<Grid>("RegularPanel").Visibility=newEngine?Visibility.Collapsed:Visibility.Visible;
         Get<StackPanel>("EnginePanel").Visibility=newEngine?Visibility.Visible:Visibility.Collapsed;
         nav[5].Visibility=newEngine?Visibility.Collapsed:Visibility.Visible;
-        B("Boost").ToolTip=newEngine?"Back up and save this preset, then start Rust with its own display settings.":"Back up and apply the profile and auto commands, then launch through Steam.";
+        B("Boost").ToolTip=newEngine?"Save this preset and use its Steam startup options for this launch. Rust keeps its screen size.":"Back up and apply the profile and auto commands, then launch through Steam.";
         B("Launch").ToolTip=newEngine?"Start Rust without adding launch options.":"Launch using your saved game settings and the selected resolution.";
         var more=advancedView?Visibility.Visible:Visibility.Collapsed;
         var less=advancedView?Visibility.Collapsed:Visibility.Visible;

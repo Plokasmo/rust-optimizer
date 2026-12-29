@@ -107,14 +107,11 @@ internal sealed class SteamConfig {
     }
     // Only the app's fixed key/value pairs can replace existing options.
     static readonly Regex Token=new Regex(@"\G\s*((?:[^\s""]|""(?:\\.|[^""\\])*"")+)",RegexOptions.CultureInvariant);
-    public static string Merge(string original,string requested) {
+    static List<string> Tokens(string original) {
         string old=(original??"").Trim();
         if(old.Length>8192 || old.IndexOf("%command%",StringComparison.OrdinalIgnoreCase)>=0 ||
            old.Any(c=>char.IsControl(c) && c!='\t'))
-            throw new InvalidDataException("This Steam launch line needs manual review. Use Copy & open Steam.");
-        string[] pairs=requested.Split(' ');
-        var replace=new HashSet<string>();
-        for(int i=0;i<pairs.Length;i+=2) replace.Add(Key(pairs[i]));
+            throw new InvalidDataException("This launch line needs manual review. Check Rust properties in Steam.");
         var parts=new List<string>();
         for(int i=0;i<old.Length;) {
             var m=Token.Match(old,i);
@@ -122,9 +119,40 @@ internal sealed class SteamConfig {
             parts.Add(m.Groups[1].Value);
             i+=m.Length;
         }
+        return parts;
+    }
+    // Steam also appends its saved options on -applaunch. Only add the missing
+    // commands, and never rely on the order Steam uses to resolve a conflict.
+    internal static string MissingStartup(string original,string requested) {
+        if(string.IsNullOrEmpty(requested)) return "";
+        var parts=Tokens(original);
+        var pairs=requested.Split(' ');
+        var missing=new List<string>();
+        for(int i=0;i<pairs.Length;i+=2) {
+            string key=Key(pairs[i]);
+            int index=parts.FindIndex(s=>Key(s)==key);
+            if(index<0) {missing.Add(pairs[i]);missing.Add(pairs[i+1]);continue;}
+            if(!parts[index].Trim('"').Equals(pairs[i],StringComparison.OrdinalIgnoreCase) || index+1>=parts.Count ||
+                parts[index+1].Trim('"')!=pairs[i+1] || parts.Skip(index+1).Any(s=>Key(s)==key))
+                throw new IOException("Steam already sets "+key+" differently. Open Steam startup and review the new options, or use Launch only.");
+        }
+        return string.Join(" ",missing);
+    }
+    public static string Merge(string original,string requested,bool ferrite=false) {
+        var parts=Tokens(original);
+        string[] pairs=requested.Split(' ');
+        var replace=new HashSet<string>();
+        for(int i=0;i<pairs.Length;i+=2) replace.Add(Key(pairs[i]));
         var keep=new List<string>();
         for(int i=0;i<parts.Count;i++) {
-            if(!replace.Contains(Key(parts[i]))) {keep.Add(parts[i]);continue;}
+            string key=Key(parts[i]);
+            bool legacy=false;
+            if(ferrite && parts[i].StartsWith("-")) {
+                // Standalone switches never consume the next token.
+                if(key=="force-d3d11" || key=="force-d3d12" || key=="high") continue;
+                legacy=key=="cpucount" || key=="maxmem" || key=="gc.buffer" || key=="window-mode";
+            }
+            if(!legacy && !replace.Contains(key)) {keep.Add(parts[i]);continue;}
             if(!parts[i].Contains("=") && i+1<parts.Count &&
                (Key(parts[i+1])=="" || Regex.IsMatch(parts[i+1],@"^-\d+$"))) i++;
         }
@@ -210,13 +238,13 @@ internal sealed class SteamAccount {
         internal bool Undo,HadBackup;
         internal bool Changed {get{return Before!=After;}}
     }
-    public Edit Review(string flags,bool undo) {
+    public Edit Review(string flags,bool undo,bool ferrite=false) {
         var current=Read();
         if(!current.Found) throw new IOException("Rust was not found on this Steam account. Launch Rust from Steam once.");
         bool saved=Saved;
         var values=saved?ReadBackup():new[]{current.Flags};
         if(!values.Contains(current.Flags)) throw new IOException("Steam options changed outside this app. Your edits were kept. To resume, restore this line in Rust’s Steam properties first.\n\n"+(values[1]??""));
-        string next=undo?values[0]:SteamConfig.Merge(values[0],flags);
+        string next=undo?values[0]:SteamConfig.Merge(values[0],flags,ferrite);
         return new Edit{Account=this,First=values[0],Before=current.Flags,After=next,Undo=undo,HadBackup=saved};
     }
     public void Commit(Edit edit,Func<bool> busy) {

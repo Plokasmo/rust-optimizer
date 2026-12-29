@@ -90,6 +90,7 @@ internal partial class Optimizer {
         if(key=="graphics.renderscale" && raw=="1") return "100%";
         int n;
         if(Int32.TryParse(raw,out n)) {
+            if(key=="fps.limit") return n==0?"Unlimited":n+" FPS";
             if(key=="graphicssettings.shadowqualitypreset" && n>=0 && n<=3) return new[]{"Low","Medium","High","Max"}[n];
             if(key=="graphicssettings.globaltexturemipmaplimit" && n>=0 && n<=3) return new[]{"Full","Half","Quarter","Eighth"}[n];
             if(key=="graphics.vsyncmode" && n>=0 && n<=2) return new[]{"Off","VSync","Frame Pacing"}[n];

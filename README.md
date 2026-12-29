@@ -14,7 +14,9 @@ Compare four graphics profiles in **Rust**, see how each affects average FPS and
 
 ## New engine beta
 
-The same download detects the new engine from the selected Rust installation. Open **Play** for Competitive or Balanced. Both use Frame Pacing and low lighting detail at 100% render scale. **Screen tips** covers the optional upscaling tests from [STELIC’s Ferrite guide](https://www.youtube.com/watch?v=UlskXKlYVbs&t=373s). The compact interface also includes **Crosshair** and **Binds**. The Unity version keeps its regular Simple and Advanced modes.
+The same download detects the new engine from the selected Rust installation. **Competitive** starts uncapped with 90° FOV and 1,500 m draw distance. **Balanced** keeps more detail and targets 3 FPS below the display rate, up to 240 FPS. Both use Frame Pacing and low lighting detail at 100% render scale.
+
+Open [**Play → Steam startup**](GUIDE.md#steam-startup-on-ferrite) to change the FPS cap for either profile. Try **Optimize & play** for one launch, or review and save the options to Steam. You can restore the original launch line from the same panel. **Screen tips** covers optional tests from [STELIC’s Ferrite guide](https://www.youtube.com/watch?v=UlskXKlYVbs&t=373s). **Crosshair** and **Binds** are available on both engines.
 
 ![Two new engine profiles and a preview of the selected settings](docs/new-engine.png)
 

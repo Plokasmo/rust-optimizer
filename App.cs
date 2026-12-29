@@ -201,7 +201,8 @@ internal partial class Optimizer {
             Directory.CreateDirectory(home);
             var lines=new[]{configPath,profile.ToString()}.Concat(ControlSettings()).Concat(new[]{lastServer,wipeRegion,wipeView,custom==null?"":custom.Id});
             if(custom!=null && priorSettings!=null) lines=lines.Concat(priorSettings);
-            File.WriteAllLines(Prefs,lines.Concat(new[]{engineCompetitive?"engine=competitive":"engine=balanced",advancedPreference?"view=advanced":"view=simple"}));
+            File.WriteAllLines(Prefs,lines.Concat(new[]{"engineCaps="+competitiveLimit+","+balancedLimit,
+                engineCompetitive?"engine=competitive":"engine=balanced",advancedPreference?"view=advanced":"view=simple"}));
             Activity.Log("Preferences saved");
         } catch(Exception e) {Activity.Error("Preferences",e);Flash("Could not save your app preferences. "+e.Message);}
     }
@@ -213,6 +214,13 @@ internal partial class Optimizer {
             if(lines.Length<6) return;
             advancedView=lines.Last()=="view=advanced";
             engineCompetitive=lines.Length>12 && lines[lines.Length-2]=="engine=competitive";
+            if(lines.Length>=15 && lines[lines.Length-3].StartsWith("engineCaps=",StringComparison.Ordinal)) {
+                var limits=lines[lines.Length-3].Substring("engineCaps=".Length).Split(',');
+                if(limits.Length==2) {
+                    competitiveLimit=NewEngine.ReadCap(limits[0],0);
+                    balancedLimit=NewEngine.ReadCap(limits[1],-1);
+                }
+            }
             if(lines.Length>=9) {
                 var previous=ServerTarget.Parse(lines[8]);
                 if(previous!=null) lastServer=previous.Endpoint;
@@ -359,7 +367,7 @@ internal partial class Optimizer {
     string fsrStatus;
     bool Dlss {get{return upscale==0 && supportsDlss;}}
     List<Setting> Plan() {
-        if(newEngine) return NewEngine.Plan(engineCompetitive);
+        if(newEngine) return NewEngine.Plan(engineCompetitive,EngineCap);
         bool dlss=Dlss;
         var plan=Profiles.Create(profile,dlss,upscale!=2 && !dlss,tuning.Plan(cfg,false,profile==3));
         if(custom!=null) custom.Adjust(plan);
